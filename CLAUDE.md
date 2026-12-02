@@ -10,12 +10,8 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Không đưa mật khẩu, khóa bí mật hay thông tin cá nhân của khách vào repo vì trang công khai.
 
 ## Ghi nhớ lời chủ trang
-- Mỗi khi chủ trang nói điều gì về dự án Bebyo (mục tiêu, khách hàng, màu sắc, nội dung, điều thích hay không thích, quyết định đã chốt), ghi ngay vào mục "Điều chủ trang đã dặn" bên dưới, kèm ngày. Điều mới trái với điều cũ thì sửa điều cũ, không để hai ý ngược nhau.
-- Trước khi làm việc gì cho Bebyo, đọc lại mục này và làm theo.
-
-## Điều chủ trang đã dặn
-- 03/12/2026: Tên dự án viết là "Bebyo". Thư mục `C:\Projects\bebyo` dành riêng để code dự án này.
-- 03/12/2026: Sửa xong đẩy thẳng lên mạng luôn.
+- Sổ ghi nhớ nằm ngoài repo: `C:\Projects\bebyo-ghi-chu\GHI-NHO.md`. Trước khi làm việc gì cho Bebyo, đọc file đó và làm theo.
+- Mỗi khi chủ trang nói điều gì về Bebyo, ghi ngay vào file đó kèm ngày. Không chép nội dung file đó vào repo vì repo công khai.
 
 ## Các file
 - `index.html`: trang chính.
