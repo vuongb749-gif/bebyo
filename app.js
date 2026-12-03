@@ -243,8 +243,27 @@
       nut.disabled = khoa;
     });
     $('noi-chuyen').classList.toggle('tu-dong', cheDoNghe === 'tu-dong');
+    datThanhNghe();
     var c = $('nut-cach-nghe');
     if (c) c.textContent = cheDoNghe === 'tu-dong' ? '🎙 Tự động' : '🎙 Bấm nói';
+  }
+
+  /* Thanh nghe chung: một thanh cho cả cuộc nói chuyện, cho biết máy đang nghe tiếng nào, đang dịch hay đang đọc. */
+  function datThanhNghe() {
+    var tn = $('thanh-nghe'); if (!tn) return;
+    var b = tuDong.ben, nghe = cheDoNghe === 'tu-dong' && tuDong.bat && dangNghe === b;
+    var tt = !tuDong.bat ? 'dung' : dangDich ? 'dich' : dangDoc ? 'doc' : nghe ? 'nghe' : 'cho';
+    var chu, phu;
+    if (tt === 'dung') { chu = 'Đã tạm dừng · Paused'; phu = 'Chạm để nghe tiếp · Tap to resume'; }
+    else if (tt === 'dich') { chu = 'Đang dịch… · Translating…'; phu = ''; }
+    else if (tt === 'doc') { chu = b === 'vi' ? 'Đang đọc cho khách…' : 'Đang đọc tiếng Việt…'; phu = 'Reading it out'; }
+    else if (b === 'vi') { chu = 'Đang nghe tiếng Việt…'; phu = 'Khách nói tiếng Anh, máy tự nhận ra · Just speak English'; }
+    else { chu = 'Listening for English…'; phu = 'Nói tiếng Việt, máy tự chuyển lại'; }
+    tn.className = 'thanh-nghe ' + tt + ' ben-' + b;
+    $('tn-hinh').innerHTML = tt === 'nghe' ? '<i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : MIC_SVG;
+    $('tn-chu').textContent = chu;
+    $('tn-phu').textContent = phu;
+    tn.querySelectorAll('[data-nghe]').forEach(function (x) { x.setAttribute('aria-pressed', String(tuDong.bat && x.dataset.nghe === b)); });
   }
 
   /* Ghép kết quả: trên Android, chế độ nghe dài hay trả về câu sau đã chứa câu trước, nên chỉ giữ câu dài hơn. */
@@ -312,26 +331,27 @@
     return ben;
   }
 
-  /* --- Cách 1: tự động nghe liên tục --- */
+  /* --- Cách 1: tự động nghe liên tục ---
+     Một thanh nghe chung cho cả cuộc nói chuyện (chủ dự án yêu cầu 03/12/2026):
+     - nói xong, ngừng suy nghĩ rồi nói tiếp vẫn nghe đúng người đó, không tự nhảy sang người kia;
+     - máy tự lọc câu tiếng Việt và câu tiếng Anh, chỉ đổi ngôn ngữ khi thật sự nghe thấy ngôn ngữ kia. */
   var loiLienTiep = 0;
   function chayTuDong() {
     if (!tuDong.bat || dangDoc || dangDich || bo || cheDoNghe !== 'tu-dong') return;
     if ($('noi-chuyen').classList.contains('an')) return;
     var ben = tuDong.ben, oNghe = $('nghe-' + ben);
     dangNghe = ben; datNutMic();
-    var lan = moBo(ben, true, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
-      clearTimeout(choIm);
+    moBo(ben, true, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
       dangNghe = null; oNghe.textContent = '';
-      // Im lặng lâu ở bên này: chuyển sang nghe bên kia (người kia có thể đang muốn nói).
-      if (lan && lan.doiBen) { tuDong.ben = KHAC[ben]; datNutMic(); setTimeout(chayTuDong, 120); return; }
-      // Máy nghe rất không chắc: thường là người kia đang nói (sai ngôn ngữ). Không dịch bừa, chuyển sang nghe người kia.
+      if (!tuDong.bat) { datNutMic(); return; }
+      // Máy nghe rất không chắc: thường là người nói ngôn ngữ kia. Không dịch bừa, chuyển sang nghe ngôn ngữ kia và mời nói lại.
       if (cau && tinCay < 0.4 && doanNgonNgu(cau, ben) === ben) {
-        tuDong.ben = KHAC[ben];
-        $('nghe-' + ben).textContent = CHU(ben, 'Máy nghe chưa rõ. Nếu bạn đang nói, chạm vào nút của mình rồi nói lại.', 'Not clear. If you are speaking, tap your button and say it again.');
+        var moi = KHAC[ben];
+        tuDong.ben = moi;
+        $('nghe-' + moi).textContent = CHU(moi, 'Máy chuyển sang nghe tiếng Việt, mời nói lại câu vừa rồi.', 'Now listening for English. Please say that again.');
         datNutMic(); setTimeout(chayTuDong, 250);
         return;
       }
-      if (!tuDong.bat) { datNutMic(); return; }
       if (loiNang(loi)) {
         tuDong.bat = false; datNutMic();
         oNghe.textContent = LOI_MIC[loi][ben === 'vi' ? 0 : 1];
@@ -340,31 +360,27 @@
       if (cau) {
         loiLienTiep = 0;
         var that = doanNgonNgu(cau, ben);
-        var benLuc = tuDong.ben;
+        // Giữ đúng người vừa nói: lần nghe tiếp theo vẫn nghe ngôn ngữ của câu vừa rồi.
+        tuDong.ben = that;
         xuLy(that, cau).then(function () {
-          // Người này nói xong thì thường người kia đáp lại (trừ khi vừa có người chạm chọn bên).
-          if (tuDong.bat && tuDong.ben === benLuc) tuDong.ben = KHAC[that];
           rung(15);
           datNutMic(); chayTuDong();
         });
         datNutMic();
         return;
       }
-      // Không nghe thấy gì: đổi sang nghe bên kia. Lỗi khác: nghe lại, lỗi liên tiếp thì chờ lâu hơn.
-      if (loi === 'no-speech') { tuDong.ben = KHAC[ben]; }
+      // Im lặng hoặc lỗi nhẹ: nghe tiếp đúng ngôn ngữ đang nghe. Lỗi liên tiếp thì chờ lâu hơn.
       loiLienTiep = loi && loi !== 'no-speech' && loi !== 'aborted' ? loiLienTiep + 1 : 0;
       datNutMic();
       setTimeout(chayTuDong, loiLienTiep ? Math.min(8000, 800 * loiLienTiep) : 250);
     }, 2000);
-    var choIm = setTimeout(function () {
-      if (lan && bo === lan && !lan.coTieng && tuDong.bat) { lan.doiBen = true; lan.dung(true); }
-    }, 6000);
   }
   /* Rung nhẹ báo có bản dịch (máy Android). */
   function rung(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   /* Sóng âm trên nút nhảy theo lời nói. */
   var hNhip = {};
   function nhipSong(ben) {
+    var tn = $('thanh-nghe'); if (tn) { tn.classList.add('co-tieng'); clearTimeout(hNhip.tn); hNhip.tn = setTimeout(function () { tn.classList.remove('co-tieng'); }, 350); }
     var n = $('mic-' + ben); if (!n) return;
     n.classList.add('co-tieng'); clearTimeout(hNhip[ben]);
     hNhip[ben] = setTimeout(function () { n.classList.remove('co-tieng'); }, 350);
@@ -406,6 +422,14 @@
       if (tuDong.bat && tuDong.ben === b) tatTuDong();
       else { if (coDocTo && !dangDoc) speechSynthesis.cancel(); batTuDong(b); }
     };
+  });
+
+  $('tn-chinh').onclick = function () {
+    if (tuDong.bat) tatTuDong();
+    else { if (coDocTo && !dangDoc) speechSynthesis.cancel(); batTuDong(tuDong.ben); }
+  };
+  document.querySelectorAll('#thanh-nghe [data-nghe]').forEach(function (x) {
+    x.onclick = function () { if (coDocTo && !dangDoc) speechSynthesis.cancel(); batTuDong(x.dataset.nghe); };
   });
 
   function doiCachNghe(moi) {

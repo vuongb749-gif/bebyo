@@ -111,6 +111,7 @@
   .thanh { flex-wrap: nowrap; gap: 8px; padding: 6px 8px; background: var(--bg); }
   .thanh .cuon { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 18px; }
   .thanh .cuon::-webkit-scrollbar { display: none; }
+  .thanh .cuon > * { flex: none; }
   .thanh .ket-thuc { margin-left: 0; flex: none; }
   .thanh .nganh { background: var(--vang); border-radius: 999px; padding: 6px 10px; }
 
@@ -178,6 +179,80 @@
   .dong > .tin:not(:last-child) .nut-nho { display: none; }
   .tin.cua-ban:not(:last-child) { font-size: 18px; color: #3a3a36; }
 
+  /* ===== Một thanh nghe chung (03/12/2026): thay cho hai nút nghe ở hai nửa ===== */
+  .thanh-nghe { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  #noi-chuyen:not(.tu-dong) .thanh-nghe { display: none; }
+  #noi-chuyen.tu-dong .hang .mic { display: none; }
+  #noi-chuyen.tu-dong .hang { justify-content: flex-end; }
+  #noi-chuyen.tu-dong .go { width: 44px; min-height: 44px; font-size: 16px; }
+  .tn-chinh { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 58px; border: 0; border-radius: 18px; padding: 6px 16px; text-align: left; background: var(--xanh); color: #fff; position: relative; overflow: hidden; transition: background-color .3s ease, transform .15s ease; }
+  .tn-chinh:active { transform: scale(.99); }
+  .tn-hinh { flex: none; display: grid; place-items: center; width: 30px; }
+  .tn-hinh svg { width: 22px; height: 22px; }
+  .tn-chu-khung { min-width: 0; }
+  .tn-chu { display: block; font-weight: 700; font-size: 16px; line-height: 1.25; }
+  .tn-phu { display: block; font-size: 13px; line-height: 1.3; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tn-phu:empty { display: none; }
+  .tn-hinh .song { display: inline-flex; align-items: center; gap: 3px; height: 26px; }
+  .tn-hinh .song b { width: 4px; height: 8px; border-radius: 2px; background: #fff; animation: song 1s ease-in-out infinite; }
+  .tn-hinh .song b:nth-child(2) { animation-delay: .12s; } .tn-hinh .song b:nth-child(3) { animation-delay: .24s; }
+  .tn-hinh .song b:nth-child(4) { animation-delay: .36s; } .tn-hinh .song b:nth-child(5) { animation-delay: .48s; }
+  .thanh-nghe.co-tieng .tn-hinh .song b { animation-duration: .45s; }
+  .thanh-nghe.cho .tn-chinh { background: #e8f4ec; color: var(--xanh); }
+  .thanh-nghe.dich .tn-chinh { background: #2b2b28; }
+  .thanh-nghe.dich .tn-chinh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(253,228,127,.45) 50%, transparent 70%); animation: quet 1.2s linear infinite; }
+  .thanh-nghe.doc .tn-chinh { background: var(--ngoc); }
+  .thanh-nghe.doc .tn-hinh svg { animation: dap-loa .9s ease-in-out infinite; }
+  .thanh-nghe.dung .tn-chinh { background: transparent; color: var(--ink2); border: 1.5px dashed #d9d6cc; }
+  .tn-ng { flex: none; display: flex; flex-direction: column; gap: 4px; }
+  .tn-ng button { min-width: 46px; min-height: 27px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 0 8px; }
+  .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .nhan-nua { display: none; }
+  .tn-ng .dai { display: none; }
+  @media (max-width: 899px) { .cot-trai > *, .cot-phai > * { animation: hien .5s cubic-bezier(.2,.8,.2,1) .08s both; } }
+  .ba-buoc { display: none; }
+  .cot-trai, .cot-phai { display: contents; }
+
+  /* ===== Máy tính: giữ đúng kiểu điện thoại, trải ngang cho hợp màn hình rộng ===== */
+  @media (min-width: 900px) {
+    #trang-chu { max-width: 1160px; padding: 32px 48px 40px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); column-gap: 64px; align-items: start; }
+    #trang-chu > .dau-trang { grid-column: 1 / -1; }
+    #trang-chu > .nen-song { left: 30%; top: -60px; width: 820px; height: 820px; margin-left: -410px; }
+    .cot-trai, .cot-phai { display: block; animation: hien .5s cubic-bezier(.2,.8,.2,1) both; }
+    .cot-phai { position: sticky; top: 28px; animation-delay: .1s; }
+    .cot-trai .tieu-de { font-size: 46px; letter-spacing: -1.2px; margin-top: 44px; }
+    .cot-trai .gioi-thieu { font-size: 18px; max-width: 34em; }
+    .ba-buoc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 30px 0 0; padding: 0; list-style: none; counter-reset: buoc; }
+    .ba-buoc li { background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 16px; font-size: 14px; color: var(--ink2); counter-increment: buoc; }
+    .ba-buoc li::before { content: counter(buoc); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--vang); color: var(--ink); font-weight: 800; margin-bottom: 10px; }
+    .ba-buoc b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+    .cot-phai .tro-chuyen { margin-top: 44px; padding: 30px 28px 28px; gap: 10px; }
+    .cot-phai .tc-ten { font-size: 40px; }
+    .cot-phai .tc-mo { font-size: 16px; }
+    .tro-chuyen:hover { transform: translateY(-2px); }
+    .chip:hover, .the:hover { border-color: #c9c6bb; }
+
+    #noi-chuyen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "thanh thanh" "ban khach" "nghe nghe"; gap: 14px; padding: 14px max(20px, calc(50vw - 660px)); background: var(--bg2); }
+    #noi-chuyen > .thanh { grid-area: thanh; border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px; }
+    #noi-chuyen .thanh .cuon { -webkit-mask-image: none; mask-image: none; }
+    #nut-xoay { display: none; }
+    #noi-chuyen .nua { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 16px 22px; }
+    #noi-chuyen .nua.tren { grid-area: khach; transform: none; }
+    #noi-chuyen .nua.duoi { grid-area: ban; }
+    #noi-chuyen .nua.luot { background: #fffdf3; border-color: #efd97a; box-shadow: inset 0 4px 0 var(--vang), 0 14px 34px -22px rgba(150,110,0,.55); }
+    .nhan-nua { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .6px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .nhan-nua i { width: 8px; height: 8px; border-radius: 50%; background: #d9d6cc; }
+    .nua.luot .nhan-nua i { background: var(--xanh); box-shadow: 0 0 0 4px rgba(21,128,61,.16); }
+    .tin.cua-ban { font-size: 26px; }
+    .tin.cua-ban:not(:last-child) { font-size: 20px; }
+    #noi-chuyen > .thanh-nghe { grid-area: nghe; border: 1px solid var(--line); border-radius: 22px; padding: 10px; }
+    .tn-chinh { min-height: 64px; padding: 8px 22px; }
+    .tn-chu { font-size: 18px; }
+    .tn-ng { flex-direction: row; }
+    .tn-ng button { min-height: 64px; min-width: 120px; border-radius: 16px; font-size: 15px; }
+    .tn-ng .dai { display: inline; }
+  }
+
   /* ===== Biên bản ===== */
   #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
   .hop { background: var(--bg); width: 100%; max-width: 560px; max-height: 88dvh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
@@ -206,11 +281,19 @@
       <button type="button" data-ng="en" aria-pressed="false">EN</button>
     </div>
   </div>
+  <div class="cot-trai">
   <h1 class="tieu-de"><span class="v"><mark class="bebyo">Bebyo</mark> phiên dịch <span class="vang">Việt ⇄ Anh</span> ngay trên điện thoại</span><span class="e"><mark class="bebyo">Bebyo</mark> translates <span class="vang">Vietnamese ⇄ English</span> right on your phone</span></h1>
   <p class="gioi-thieu"><span class="v">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</span><span class="e">A conversation assistant for Vietnamese and English speakers. One person speaks Vietnamese, the other hears English, and back again.</span></p>
 
   <h2><span class="v">Chủ đề</span><span class="e">Topic</span></h2>
   <div class="chips" id="chon-nganh"></div>
+  <ol class="ba-buoc">
+    <li><b><span class="v">Đặt máy giữa hai người</span><span class="e">Put it between you</span></b><span class="v">Điện thoại hoặc máy tính đều được.</span><span class="e">Phone or computer, both work.</span></li>
+    <li><b><span class="v">Cứ nói tự nhiên</span><span class="e">Just talk</span></b><span class="v">Ai nói tiếng nào, máy tự nhận ra.</span><span class="e">It picks up who speaks which language.</span></li>
+    <li><b><span class="v">Ngừng 2 giây</span><span class="e">Pause 2 seconds</span></b><span class="v">Máy dịch và đọc to cho người kia.</span><span class="e">It translates and reads it out.</span></li>
+  </ol>
+  </div>
+  <div class="cot-phai">
 
   <button class="tro-chuyen" id="nut-bat-dau">
     <span class="tc-song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
@@ -238,11 +321,13 @@
   <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 
   <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. <a href="gioi-thieu.html">Learn more about Bebyo</a></span></p>
+  </div>
 </main>
 
 <!-- ===== Màn hình nói chuyện ===== -->
 <section id="noi-chuyen" class="an" aria-label="Cuộc nói chuyện">
   <div class="nua tren" lang="en">
+    <div class="nhan-nua"><i></i>Khách · English</div>
     <div class="dong" id="dong-en"><p class="trong">Tap the button and speak English.<br>Your words will be translated into Vietnamese.</p></div>
     <div class="dang-nghe" id="nghe-en"></div>
     <form class="o-go an" id="form-en"><input id="nhap-en" lang="en" placeholder="Type in English…" enterkeyhint="send" autocomplete="off"><button>Send</button></form>
@@ -261,10 +346,18 @@
     <button class="ket-thuc" id="nut-ket-thuc">Kết thúc</button>
   </div>
   <div class="nua duoi" lang="vi">
+    <div class="nhan-nua"><i></i>Bạn · Tiếng Việt</div>
     <div class="dong" id="dong-vi"><p class="trong">Bấm nút rồi nói tiếng Việt.<br>Khách sẽ nghe bằng tiếng Anh.</p></div>
     <div class="dang-nghe" id="nghe-vi"></div>
     <form class="o-go an" id="form-vi"><input id="nhap-vi" lang="vi" placeholder="Gõ câu tiếng Việt…" enterkeyhint="send" autocomplete="off"><button>Dịch</button></form>
     <div class="hang"><button class="mic" id="mic-vi" type="button"></button><button class="go" id="go-vi" type="button" aria-label="Gõ chữ">⌨</button></div>
+  </div>
+  <div class="thanh-nghe dung" id="thanh-nghe" aria-live="polite">
+    <button type="button" class="tn-chinh" id="tn-chinh" aria-label="Tạm dừng hoặc nghe tiếp / Pause or resume"><span class="tn-hinh" id="tn-hinh"></span><span class="tn-chu-khung"><span class="tn-chu" id="tn-chu"></span><span class="tn-phu" id="tn-phu"></span></span></button>
+    <div class="tn-ng" role="group" aria-label="Đang nghe tiếng / Listening for">
+      <button type="button" data-nghe="vi" aria-pressed="true">VI<span class="dai">&nbsp;· Tiếng Việt</span></button>
+      <button type="button" data-nghe="en" aria-pressed="false">EN<span class="dai">&nbsp;· English</span></button>
+    </div>
   </div>
 </section>
 
