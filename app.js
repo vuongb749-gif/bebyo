@@ -66,7 +66,10 @@
   };
   function luuCuoc() { ghi('bebyo-cuoc', { nganh: trangThai.nganh, ds: bienBan }); cuocTruoc = { nganh: trangThai.nganh, ds: bienBan }; }
 
-  $('nut-bat-dau').onclick = function () {
+  $('nut-bat-dau').onclick = function () { batDauVoi('tu-dong'); };
+  $('nut-bat-dau-bam').onclick = function () { batDauVoi('bam'); };
+  function batDauVoi(cach) {
+    doiCachNghe(cach);
     var cb = $('khong-ho-tro');
     if (trangThai.cheDo === 'rieng') {
       cb.innerHTML = '<span class="v">Chế độ "Mỗi người một điện thoại" đang được làm. Bản thử này dùng chế độ chung một điện thoại.</span><span class="e">"One phone each" is still being built. This trial uses one shared phone.</span>';
@@ -76,12 +79,12 @@
     // iPhone chỉ cho đọc to sau khi người dùng bấm: mở khóa ngay tại đây.
     if (coDocTo) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
     batDau();
-  };
+  }
 
   function batDau() {
     bienBan = [];
-    $('dong-vi').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Cứ nói tiếng Việt, máy tự nghe và dịch.' : 'Bấm nút rồi nói tiếng Việt, bấm lần nữa để dịch.') + ' Bấm ⌨ để gõ.' : 'Máy này chưa nghe được giọng nói. Hãy gõ câu tiếng Việt vào ô bên dưới.') + '<br>Khách sẽ nghe bằng tiếng Anh.</p>';
-    $('dong-en').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Tap the button below when you speak English.' : 'Tap the button and speak English, tap again to translate.') + ' Tap ⌨ to type.' : 'Please type in English below.') + '<br>Your words will be translated into Vietnamese.</p>';
+    $('dong-vi').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 2 giây là máy tự dịch và đọc cho khách.' : 'Bấm nút rồi nói tiếng Việt, bấm lần nữa để dịch.') : 'Máy này chưa nghe được giọng nói. Hãy gõ câu tiếng Việt vào ô bên dưới.') + '<br>Khách sẽ nghe bằng tiếng Anh.</p>';
+    $('dong-en').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Just speak English naturally. Pause for about 2 seconds and it will be translated and read out.' : 'Tap the button and speak English, tap again to translate.') : 'Please type in English below.') + '<br>Your words will be translated into Vietnamese.</p>';
     $('ten-nganh').textContent = NGANH[trangThai.nganh].vi;
     $('trang-chu').classList.add('an');
     $('noi-chuyen').classList.remove('an');
@@ -219,11 +222,11 @@
       if (cheDoNghe === 'tu-dong') {
         var laBen = tuDong.bat && tuDong.ben === b;
         nghe = laBen && dangNghe === b;
-        if (!tuDong.bat) chu = CHU(b, 'Bật nghe tự động', 'Start listening');
-        else if (!laBen) chu = CHU(b, 'Chạm khi bạn nói', 'Tap when you speak');
+        if (!tuDong.bat) chu = CHU(b, 'Đã tạm dừng · chạm để nghe tiếp', 'Paused · tap to resume');
         else if (dangDich) chu = CHU(b, 'Đang dịch…', 'Translating…');
-        else if (dangDoc) chu = CHU(b, 'Đang đọc bản dịch…', 'Reading out…');
-        else chu = CHU(b, 'Đang nghe tiếng Việt · chạm để tạm dừng', 'Listening · tap to pause');
+        else if (dangDoc) chu = CHU(b, 'Đang đọc cho người kia…', 'Reading it out…');
+        else if (!laBen) chu = CHU(b, 'Cứ nói tiếng Việt, máy tự nghe', 'Just speak English');
+        else chu = CHU(b, 'Đang nghe tiếng Việt…', 'Listening for English…');
       } else {
         nghe = dangNghe === b;
         chu = nghe ? CHU(b, 'Đang nghe… bấm để dừng và dịch', 'Listening… tap to stop and translate') : CHU(b, 'Bấm để nói tiếng Việt', 'Tap to speak English');
@@ -239,6 +242,7 @@
       if (nua) nua.classList.toggle('luot', cheDoNghe === 'tu-dong' ? (tuDong.bat && tuDong.ben === b) : nghe);
       nut.disabled = khoa;
     });
+    $('noi-chuyen').classList.toggle('tu-dong', cheDoNghe === 'tu-dong');
     var c = $('nut-cach-nghe');
     if (c) c.textContent = cheDoNghe === 'tu-dong' ? '🎙 Tự động' : '🎙 Bấm nói';
   }
@@ -261,7 +265,7 @@
   }
 
   /* Mở một lần nghe. xong(cauNgheDuoc, loi) được gọi đúng một lần. */
-  function moBo(ben, lienTuc, hienTam, xong) {
+  function moBo(ben, lienTuc, hienTam, xong, choChot) {
     var r;
     try { r = new NhanGiong(); } catch (e) { setTimeout(function () { xong('', 'service-not-allowed'); }, 0); return null; }
     r.lang = LANG[ben];
@@ -280,8 +284,8 @@
     r.onresult = function (e) {
       r.coTieng = true;
       kq = ghepKetQua(e); hienTam((kq.cuoi + ' ' + kq.tam).trim());
-      // Tự động: người nói ngừng khoảng 1,5 giây là chốt câu ngay, không chờ trình duyệt (Android hay chờ lâu).
-      if (!lienTuc) { clearTimeout(chot); chot = setTimeout(function () { if (bo === r && (kq.cuoi || kq.tam)) r.dung(false); }, 1500); }
+      // Trò chuyện: người nói ngừng khoảng 2 giây là tự gửi, không cần bấm (chủ dự án yêu cầu 03/12/2026).
+      if (choChot) { clearTimeout(chot); chot = setTimeout(function () { if (bo === r && (kq.cuoi || kq.tam)) r.dung(false); }, choChot); }
     };
     r.onerror = function (e) { loi = e.error; };
     r.onend = ket;
@@ -315,7 +319,7 @@
     if ($('noi-chuyen').classList.contains('an')) return;
     var ben = tuDong.ben, oNghe = $('nghe-' + ben);
     dangNghe = ben; datNutMic();
-    var lan = moBo(ben, false, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
+    var lan = moBo(ben, true, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
       clearTimeout(choIm);
       dangNghe = null; oNghe.textContent = '';
       // Im lặng lâu ở bên này: chuyển sang nghe bên kia (người kia có thể đang muốn nói).
@@ -351,7 +355,7 @@
       loiLienTiep = loi && loi !== 'no-speech' && loi !== 'aborted' ? loiLienTiep + 1 : 0;
       datNutMic();
       setTimeout(chayTuDong, loiLienTiep ? Math.min(8000, 800 * loiLienTiep) : 250);
-    });
+    }, 2000);
     var choIm = setTimeout(function () {
       if (lan && bo === lan && !lan.coTieng && tuDong.bat) { lan.doiBen = true; lan.dung(true); }
     }, 6000);

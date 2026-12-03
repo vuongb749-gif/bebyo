@@ -54,7 +54,6 @@
   .the .so { font-size: 26px; width: 40px; text-align: center; flex: none; }
   .the .sap { color: var(--do); font-size: 13px; font-weight: 600; }
   .the b span, .the span span { color: inherit; font-size: inherit; }
-  .bat-dau { width: 100%; margin-top: 26px; background: var(--vang); border: 0; border-radius: 16px; box-shadow: 0 8px 20px -10px rgba(150,110,0,.6); padding: 18px; font-size: 18px; font-weight: 700; }
   .ghi-chu { color: var(--ink2); font-size: 13px; margin-top: 18px; }
   .canh-bao { background: #fff4f2; color: var(--do); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 16px; }
 
@@ -150,11 +149,34 @@
   @keyframes xoay-cham { to { transform: rotate(360deg); } }
   .the, .chip { transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
   .the:active, .chip:active { transform: scale(.98); }
-  .bat-dau { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; transition: transform .15s ease; }
-  .bat-dau:active { transform: scale(.98); }
-  .bat-dau .song { display: inline-flex; align-items: center; gap: 3px; height: 22px; }
-  .bat-dau .song b { width: 4px; height: 8px; border-radius: 2px; background: var(--ink); animation: song 1.4s ease-in-out infinite; }
-  .bat-dau .song b:nth-child(2) { animation-delay: .15s; } .bat-dau .song b:nth-child(3) { animation-delay: .3s; } .bat-dau .song b:nth-child(4) { animation-delay: .45s; }
+
+  /* ===== Trò chuyện không cần bấm ===== */
+  .tro-chuyen { width: 100%; margin-top: 22px; border: 0; border-radius: 24px; background: var(--vang); color: var(--ink); padding: 22px 20px 20px; text-align: left; display: grid; gap: 6px; box-shadow: 0 14px 30px -16px rgba(150,110,0,.7); transition: transform .15s ease; animation: hien .5s cubic-bezier(.2,.8,.2,1) .1s both; }
+  .tro-chuyen:active { transform: scale(.98); }
+  .tc-song { display: flex; align-items: center; gap: 5px; height: 40px; }
+  .tc-song b { width: 6px; height: 10px; border-radius: 3px; background: var(--ink); animation: song 1.3s ease-in-out infinite; }
+  .tc-song b:nth-child(2) { animation-delay: .1s; } .tc-song b:nth-child(3) { animation-delay: .2s; } .tc-song b:nth-child(4) { animation-delay: .3s; }
+  .tc-song b:nth-child(5) { animation-delay: .4s; } .tc-song b:nth-child(6) { animation-delay: .5s; } .tc-song b:nth-child(7) { animation-delay: .6s; }
+  .tc-ten { font-size: 30px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
+  .tc-mo { font-size: 15px; line-height: 1.5; color: #3d3a2a; }
+  .tuy-chon { margin-top: 18px; }
+  .tuy-chon summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--ink2); border-top: 1px solid var(--line); }
+  .tuy-chon summary::-webkit-details-marker { display: none; }
+  .tuy-chon summary::after { content: "+"; font-size: 22px; font-weight: 400; }
+  .tuy-chon[open] summary::after { content: "−"; }
+  .tuy-chon .the { width: 100%; margin-top: 8px; }
+  .the.tinh { opacity: .8; }
+
+  /* Màn hình trò chuyện: dòng dưới cùng chỉ báo máy đang làm gì, không phải nút để bấm */
+  #noi-chuyen.tu-dong .mic { min-height: 50px; background: transparent; color: var(--ink2); border: 1.5px dashed #d9d6cc; font-size: 15px; font-weight: 600; border-radius: 999px; }
+  #noi-chuyen.tu-dong .mic svg { width: 18px; height: 18px; }
+  #noi-chuyen.tu-dong .mic.nghe { background: var(--xanh); color: #fff; border: 0; animation: none; }
+  #noi-chuyen.tu-dong .mic.dich { background: #2b2b28; color: #fff; border: 0; }
+  #noi-chuyen.tu-dong .mic.doc { background: var(--ngoc); color: #fff; border: 0; }
+  #noi-chuyen.tu-dong .go { width: 50px; min-height: 50px; border-radius: 999px; font-size: 18px; color: var(--ink2); }
+  /* Chỉ câu mới nhất hiện các nút phụ, câu cũ chỉ còn chữ cho gọn */
+  .dong > .tin:not(:last-child) .nut-nho { display: none; }
+  .tin.cua-ban:not(:last-child) { font-size: 18px; color: #3a3a36; }
 
   /* ===== Biên bản ===== */
   #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
@@ -187,34 +209,31 @@
   <h1 class="tieu-de"><span class="v"><mark class="bebyo">Bebyo</mark> phiên dịch <span class="vang">Việt ⇄ Anh</span> ngay trên điện thoại</span><span class="e"><mark class="bebyo">Bebyo</mark> translates <span class="vang">Vietnamese ⇄ English</span> right on your phone</span></h1>
   <p class="gioi-thieu"><span class="v">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</span><span class="e">A conversation assistant for Vietnamese and English speakers. One person speaks Vietnamese, the other hears English, and back again.</span></p>
 
-  <h2>1. <span class="v">Bạn đang nói chuyện về</span><span class="e">What are you talking about?</span></h2>
+  <h2><span class="v">Chủ đề</span><span class="e">Topic</span></h2>
   <div class="chips" id="chon-nganh"></div>
 
-  <h2>2. <span class="v">Cách dùng</span><span class="e">How to use</span></h2>
-  <div class="che-do">
-    <button class="the" data-che-do="chung" aria-pressed="true">
-      <span class="so">📱</span>
-      <span><b><span class="v">Dùng chung một điện thoại</span><span class="e">Share one phone</span></b><span><span class="v">Đặt điện thoại giữa hai người. Nửa trên cho khách, nửa dưới cho bạn.</span><span class="e">Put the phone between you. The top half is for the English speaker, the bottom half for the Vietnamese speaker.</span></span></span>
+  <button class="tro-chuyen" id="nut-bat-dau">
+    <span class="tc-song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
+    <span class="tc-ten"><span class="v">Trò chuyện</span><span class="e">Start talking</span></span>
+    <span class="tc-mo"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 2 giây là Bebyo tự dịch và đọc cho người kia. Không cần bấm gì.</span><span class="e">Put the phone between you and just talk. Pause for about 2 seconds and Bebyo translates and reads it out. No tapping needed.</span></span>
+  </button>
+
+  <details class="tuy-chon">
+    <summary><span class="v">Tùy chọn khác</span><span class="e">More options</span></summary>
+    <button class="the" id="nut-bat-dau-bam" type="button">
+      <span class="so">👆</span>
+      <span><b><span class="v">Bấm để nói, bấm để dừng</span><span class="e">Tap to talk, tap to stop</span></b><span><span class="v">Cho chỗ rất ồn hoặc khi cần nói đoạn dài mới dịch.</span><span class="e">For very noisy places or long passages.</span></span></span>
     </button>
-    <button class="the" data-che-do="rieng" aria-pressed="false">
+    <div class="the tinh">
+      <span class="so">👥</span>
+      <span><b><span class="v">Nhóm từ 3 người, máy nhận ra từng người</span><span class="e">Groups of 3 or more, each voice recognised</span></b><span><span class="v">Cần chế độ AI. Đã có phương án, chờ mở tài khoản.</span><span class="e">Needs AI mode, coming soon.</span></span><br><span class="sap"><span class="v">Sắp có</span><span class="e">Coming soon</span></span></span>
+    </div>
+    <div class="the tinh">
       <span class="so">📲</span>
       <span><b><span class="v">Mỗi người một điện thoại</span><span class="e">One phone each</span></b><span><span class="v">Khách quét mã QR là vào cùng cuộc nói chuyện.</span><span class="e">Scan a QR code to join the same conversation.</span></span><br><span class="sap"><span class="v">Sắp có</span><span class="e">Coming soon</span></span></span>
-    </button>
-  </div>
+    </div>
+  </details>
 
-  <h2>3. <span class="v">Cách nghe</span><span class="e">Listening mode</span></h2>
-  <div class="che-do">
-    <button class="the" data-cach-nghe="tu-dong" aria-pressed="true">
-      <span class="so">🔄</span>
-      <span><b><span class="v">Tự động nghe liên tục</span><span class="e">Hands-free listening</span></b><span><span class="v">Không cần bấm. Đặt điện thoại ở giữa, ai nói máy cũng tự nghe, dịch và đọc cho người kia.</span><span class="e">No tapping. Whoever speaks, Bebyo listens, translates and reads it aloud for the other person.</span></span></span>
-    </button>
-    <button class="the" data-cach-nghe="bam" aria-pressed="false">
-      <span class="so">👆</span>
-      <span><b><span class="v">Bấm để nói, bấm để dừng</span><span class="e">Tap to talk, tap to stop</span></b><span><span class="v">Nói bao lâu cũng được, bấm dừng thì máy dịch trọn đoạn. Hợp với chỗ ồn hoặc câu dài, cần chính xác.</span><span class="e">Talk as long as you need; the whole passage is translated when you tap stop. Good for noisy places or long, precise sentences.</span></span></span>
-    </button>
-  </div>
-
-  <button class="bat-dau" id="nut-bat-dau"><i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span class="v">Bắt đầu nói chuyện</span><span class="e">Start conversation</span></button>
   <div class="canh-bao an" id="khong-ho-tro"></div>
   <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 

@@ -40,8 +40,13 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Đọc chậm (`🐢`, lưu `bebyo-cham`, tốc độ x0,72) và Chép bản dịch (`📋`).
 
 ## Tự động hoàn toàn và chuyển động (03/12/2026)
-- Chế độ tự động: bấm "Bắt đầu" là nghe ngay. Người nói ngừng khoảng 1,5 giây thì tự chốt câu (`chot` trong `moBo`), dịch và đọc bằng ngôn ngữ kia. Im lặng 6 giây (`choIm`) hoặc trình duyệt báo `no-speech` thì chuyển sang nghe ngôn ngữ bên kia, nên ai nói trước cũng được nghe và một người nói nhiều câu liền vẫn được. Có bản dịch thì rung nhẹ (Android).
+- Chế độ tự động: bấm "Bắt đầu" là nghe ngay. Nghe liên tục (continuous), người nói ngừng khoảng 2 giây thì tự gửi (`choChot` = 2000 trong `moBo`, chủ dự án yêu cầu), dịch và đọc bằng ngôn ngữ kia. Im lặng 6 giây (`choIm`) hoặc trình duyệt báo `no-speech` thì chuyển sang nghe ngôn ngữ bên kia, nên ai nói trước cũng được nghe và một người nói nhiều câu liền vẫn được. Có bản dịch thì rung nhẹ (Android).
 - Giới hạn của bản miễn phí: trình duyệt chỉ nghe một ngôn ngữ mỗi lần, không tự nhận ra ai đang nói. Muốn tự nhận ngôn ngữ và phân biệt từng người (kể cả cùng ngôn ngữ) cần dịch vụ nhận giọng nói AI trả phí qua một máy chủ nhỏ (chủ dự án chưa quyết).
 - Chuyển động: nửa màn hình đang tới lượt sáng vàng nhạt có vạch vàng; nút micro có sóng âm nhảy theo lời nói, vệt quét khi đang dịch, loa đập khi đang đọc; câu mới trượt lên; con trỏ nhấp nháy sau chữ đang nghe. Màn hình chính hiện dần, họa tiết xoay chậm, nút Bắt đầu dính sát ngón cái. Chạy cả khi máy tắt hiệu ứng (như Bydeso).
 - Thanh giữa: một dòng, kéo ngang để xem hết nút, "Kết thúc" luôn ở bên phải.
 - Kiểm thử tự động có micro giả trong `cong-cu/bebyo.mjs` (khách nói trước, rồi một người nói hai câu liền).
+
+## Trò chuyện không cần bấm (03/12/2026, chủ dự án nhấn mạnh)
+- Chủ dự án không muốn bấm gì trong lúc nói chuyện: chỉ chọn chế độ Trò chuyện, đặt máy giữa bàn, nói xong khoảng 2 giây là tự dịch và đọc. Đừng thêm bước bấm gửi, bấm xong, bấm nói.
+- Trang đầu: chủ đề + một nút lớn "Trò chuyện" (luôn chế độ tự động). Bấm để nói, nhóm 3 người (sắp có, cần AI), mỗi người một máy (sắp có) nằm trong "Tùy chọn khác".
+- Màn hình trò chuyện chế độ tự động (`#noi-chuyen.tu-dong`): dòng dưới mỗi nửa là chỉ báo trạng thái (viền đứt, chữ "Cứ nói tiếng Việt, máy tự nghe"), không phải nút kêu gọi bấm. Chỉ câu mới nhất hiện các nút phụ.
