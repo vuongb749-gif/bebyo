@@ -17,7 +17,7 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - `gioi-thieu.html`: trang giới thiệu (trang phụ; trang đầu vào thẳng ứng dụng theo yêu cầu chủ trang 03/12/2026). Một cột theo khuôn điện thoại (rộng tối đa 520px), cùng màu và kiểu chữ với ứng dụng, không chia đôi Việt | Anh. Nút VI/EN trên cùng đổi toàn bộ chữ (lớp `.v`/`.e`, nhớ ở `bebyo-ngon-ngu`). Có ô gõ thử dịch thật bằng MyMemory và kiểm con số. Không ghi số liệu, nhận xét khách hay đối tác tự bịa.
 - `index.html`: ứng dụng phiên dịch, là trang đầu. Màn hình chính có nút VI/EN (chữ hai bản trong lớp `.v`/`.e`, tên chủ đề lấy `NGANH[k].en`, hàm `datNgonNgu` trong app.js, nhớ chung `bebyo-ngon-ngu` với trang giới thiệu); màn hình nói chuyện vốn đã có nửa Việt nửa Anh nên không đổi (màn hình chính, màn hình nói chuyện chia đôi, hộp biên bản). Nền trắng, màu vàng `#fde47f` cho nút chính.
 - `app.js`: nghe giọng (SpeechRecognition của trình duyệt, tự dừng sau 20 giây, không kẹt nút), gõ tay (nút ⌨, máy không nghe được giọng thì chỉ hiện ô gõ), dịch miễn phí (MyMemory, chia đoạn 450 ký tự, thử lại một lần, dự phòng bộ dịch có sẵn trong Chrome `Translator`, nhớ 300 câu đã dịch ở `bebyo-nho2`), đọc to (speechSynthesis, chia đoạn 180 ký tự, nút Tự đọc), giữ màn hình sáng (wakeLock), agent kiểm lỗi (`kiemLoi`: `giaTri` đọc con số ra giá trị thật nên "2 tỷ 5" = "2.5 billion", "15 nghìn" = "15,000"; đơn vị %, m2, đô; thuật ngữ), nút Sửa câu, Thử lại, biên bản lưu trên máy (`bebyo-cuoc`, xem lại ở màn hình chính), nút "Dịch sai?" (`bebyo-loi`).
-- Hai cách nghe (`cheDoNghe`, lưu ở `bebyo-cach-nghe`, chọn ở màn hình chính hoặc nút 🎙 trên thanh giữa): `tu-dong` nghe liên tục, mỗi câu xong tự dịch và đọc, rồi chuyển sang nghe người kia (`chayTuDong`); chạm nút bên mình để giành lượt; máy đọc thì tạm ngừng nghe để không nghe lại giọng đọc; nghe rất không chắc (`confidence` < 0,4) thì không dịch bừa mà chuyển bên. `bam`: bấm nói, bấm dừng thì dịch trọn đoạn (trình duyệt tự ngắt thì nghe tiếp, giữ phần đã nghe, tối đa 5 phút).
+- Hai cách nghe (`cheDoNghe`, lưu ở `bebyo-cach-nghe`, chọn trong bảng Cài đặt `#cai-dat`): `tu-dong` nghe liên tục, mỗi câu xong tự dịch và đọc, rồi chuyển sang nghe người kia (`chayTuDong`); chạm nút bên mình để giành lượt; máy đọc thì tạm ngừng nghe để không nghe lại giọng đọc; nghe rất không chắc (`confidence` < 0,4) thì không dịch bừa mà chuyển bên. `bam`: bấm nói, bấm dừng thì dịch trọn đoạn (trình duyệt tự ngắt thì nghe tiếp, giữ phần đã nghe, tối đa 5 phút).
 - Dịch MyMemory gọi kèm `mt=1&onlyprivate=1` để chỉ lấy máy dịch; kho câu chung của họ hay sai hẳn nghĩa.
 - Kiểm thử micro giả: tạo tạm một bản `index.html` có `webkitSpeechRecognition` giả đọc câu từ `window.__kichBan`, thử xong thì xóa, không đẩy lên.
 - Không dùng cú pháp mới mà iPhone cũ không chạy (ví dụ tìm lùi `(?<=...)` trong biểu thức chính quy).
@@ -32,17 +32,17 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 
 ## Giao diện (giống Bydeso)
 - Phông Be Vietnam Pro lưu tại chỗ trong `phong-chu/` (giấy phép SIL OFL), không gọi Google Fonts, nên chữ hiện ổn định cả khi mạng chậm.
-- Nền trắng sáng, họa tiết sóng âm vàng mờ `.nen-song` phía trên, chữ "Bebyo" nền vàng (`mark.bebyo`), chữ nhấn vàng đậm `#8a6100`, nút vàng `#fde47f` chữ đen có bóng nhẹ. Luôn giữ nền sáng kể cả khi trình duyệt bật chế độ tối (`color-scheme: only light`).
+- Nền trắng, chữ `#141414`, chữ phụ `#5f5f5a`, viền `#e6e6e1`; vàng `#fde47f` làm điểm nhấn (vạch dưới tiêu đề, chủ đề đang chọn), xanh lá `#15803d` cho thanh đang nghe, nút chính màu đen. Biểu tượng là hình SVG nét mảnh (`NET`, `hinh()` trong app.js), không dùng emoji. Thiết kế lại 04/12/2026, xem mục cuối. Luôn giữ nền sáng kể cả khi trình duyệt bật chế độ tối (`color-scheme: only light`).
 
 ## Tính năng học từ các ứng dụng dịch khác (03/12/2026)
-- Câu nói nhanh (`💬`): mỗi ngành trong `thuat-ngu.js` có `cau: [[tiếng Việt, tiếng Anh], ...]` đã dịch sẵn; bấm là hiện cho khách và đọc to, không cần mạng (`noiSan` trong app.js). Ngành khác Xã giao thì kèm cả câu Xã giao. Chỉ thêm câu đã dịch kỹ, không ghi số liệu hay pháp lý chưa chắc.
-- Phóng to (`⛶`): bản dịch hiện cả màn hình, quay về phía người nghe (`phongTo`).
-- Đọc chậm (`🐢`, lưu `bebyo-cham`, tốc độ x0,72) và Chép bản dịch (`📋`).
+- Câu nói nhanh (nút "Câu nhanh" trên thanh công cụ): mỗi ngành trong `thuat-ngu.js` có `cau: [[tiếng Việt, tiếng Anh], ...]` đã dịch sẵn; bấm là hiện cho khách và đọc to, không cần mạng (`noiSan` trong app.js). Ngành khác Xã giao thì kèm cả câu Xã giao. Chỉ thêm câu đã dịch kỹ, không ghi số liệu hay pháp lý chưa chắc.
+- Phóng to: bản dịch hiện cả màn hình, quay về phía người nghe (`phongTo`).
+- Đọc chậm (trong Cài đặt, lưu `bebyo-cham`, tốc độ x0,72) và Chép bản dịch.
 
 ## Tự động hoàn toàn và chuyển động (03/12/2026)
-- Chế độ tự động: bấm "Bắt đầu" là nghe ngay. Nghe liên tục (continuous), người nói ngừng khoảng 2 giây thì tự gửi (`choChot` = 2000 trong `moBo`, chủ dự án yêu cầu), dịch và đọc bằng ngôn ngữ kia. Im lặng 6 giây (`choIm`) hoặc trình duyệt báo `no-speech` thì chuyển sang nghe ngôn ngữ bên kia, nên ai nói trước cũng được nghe và một người nói nhiều câu liền vẫn được. Có bản dịch thì rung nhẹ (Android).
+- Chế độ tự động: bấm "Bắt đầu" là nghe ngay, ngừng nói là dịch rồi đọc bằng ngôn ngữ kia. Cách chờ và cách đoán người nói tiếp đã thay (xem "Tốc độ" và "Rà soát lớn 04/12/2026"). Có bản dịch thì rung nhẹ (Android).
 - Giới hạn của bản miễn phí: trình duyệt chỉ nghe một ngôn ngữ mỗi lần, không tự nhận ra ai đang nói. Muốn tự nhận ngôn ngữ và phân biệt từng người (kể cả cùng ngôn ngữ) cần dịch vụ nhận giọng nói AI trả phí qua một máy chủ nhỏ (chủ dự án chưa quyết).
-- Chuyển động: nửa màn hình đang tới lượt sáng vàng nhạt có vạch vàng; nút micro có sóng âm nhảy theo lời nói, vệt quét khi đang dịch, loa đập khi đang đọc; câu mới trượt lên; con trỏ nhấp nháy sau chữ đang nghe. Màn hình chính hiện dần, họa tiết xoay chậm, nút Bắt đầu dính sát ngón cái. Chạy cả khi máy tắt hiệu ứng (như Bydeso).
+- Chuyển động: nửa màn hình đang tới lượt sáng vàng nhạt có vạch vàng; nút micro có sóng âm nhảy theo lời nói, vệt quét khi đang dịch, loa đập khi đang đọc; câu mới trượt lên; con trỏ nhấp nháy sau chữ đang nghe. Màn hình chính hiện dần; trên điện thoại nút Bắt đầu dính sát cuối màn hình. Chạy cả khi máy tắt hiệu ứng (như Bydeso): không thêm luật `prefers-reduced-motion` tắt chuyển động.
 - Thanh giữa: một dòng, kéo ngang để xem hết nút, "Kết thúc" luôn ở bên phải.
 - Kiểm thử tự động có micro giả trong `cong-cu/bebyo.mjs` (khách nói trước, rồi một người nói hai câu liền).
 
@@ -57,7 +57,7 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Máy tính (rộng từ 900px): giữ kiểu điện thoại nhưng trải ngang. Trang đầu hai cột (`.cot-trai` có ba bước `.ba-buoc`, `.cot-phai` có nút Trò chuyện); trên điện thoại hai lớp này là `display: contents` nên không đổi gì. Trò chuyện: thanh công cụ trên, hai cột Bạn · Tiếng Việt (trái) và Khách · English (phải) không lộn ngược, thanh nghe chung dưới cùng.
 
 ## AI trên máy (03/12/2026, chủ dự án yêu cầu: tích hợp AI vào bản miễn phí, lọc âm thanh tốt hơn)
-- Công tắc "AI lọc tiếng trên máy" ở trang đầu (`#nut-ai-chinh`) và nút "🧠 AI" trên thanh công cụ; nhớ ở `bebyo-ai`. Mặc định tắt vì lần đầu tải khoảng 150 MB.
+- Công tắc "AI lọc tiếng trên máy" ở trang đầu (`#nut-ai-chinh`) và mục AI trong bảng Cài đặt (`#nut-ai`); nhớ ở `bebyo-ai`. Mặc định tắt vì lần đầu tải khoảng 150 MB.
 - `ai-nghe.js` (worker): Whisper base fp16 (onnx-community, giấy phép MIT) qua transformers.js 4.3.2 từ jsdelivr, chạy trên chip đồ họa (WebGPU có shader-f16). Không có thì báo "chưa chạy AI nhanh được", không chạy bằng bộ xử lý thường (đo 6 giây trở lên một câu, quá chậm).
 - Micro thứ hai (getUserMedia: lọc ồn, khử vọng, tự cân âm lượng, cắt dưới 85 Hz) chạy song song với máy nghe của trình duyệt, giữ 30 giây gần nhất trong bộ nhớ (`aiLayDoan`). Mỗi câu: dịch trước, đồng thời AI nghe lại đoạn âm thanh. AI thấy nhầm tiếng thì: khách nói tiếng Anh thì dùng chữ AI ghi lại (`muc.ai`); người Việt nói lúc máy nghe tiếng Anh thì chuyển sang tiếng Việt và mời nói lại (AI ghi tiếng Việt còn kém). Đo trên máy chủ dự án: nhận tiếng khoảng 2 giây, ghi lại câu tiếng Anh khoảng 4 giây.
 - Chưa thử trên điện thoại thật: một số điện thoại không cho hai bên cùng nghe micro; khi đó `aiLayDoan` thấy im lặng, báo một lần và dùng cách nghe thường.
@@ -74,7 +74,7 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Câu nhiều cụm: lúc ngừng 0,5 giây (`lamTruoc`) dịch luôn cả câu; khi gửi (`dichSan`) ưu tiên bản cả câu (liền mạch hơn), quá 0,6 giây chưa có thì ghép các cụm. Câu một cụm dùng bản đã dịch sẵn.
 - Không đọc to: nghe lại ngay khi gửi câu, không chờ dịch (`tiep`), và `xuLy` chỉ khóa nghe (`dangDich`) khi có đọc to hoặc không ở chế độ tự động. Mỗi bước chỉ mở khóa `dangDich` do chính nó khóa (lỗi cũ: dịch xong mở khóa lúc AI đang kiểm câu sau).
 - Đo thời gian thật: mỗi câu lưu `treDich` (từ lúc ngừng nói tới có bản dịch) và `treDoc` (tới lúc bắt đầu đọc), chỉ là con số. Biên bản hiện dòng trung bình `.bb-so` và số của từng câu, để chủ dự án đọc trên điện thoại thật.
-- Cài ra màn hình chính: `manifest.webmanifest`, `sw.js` (ưu tiên mạng, mất mạng thì dùng bản đã lưu; không giữ lại yêu cầu dịch và AI), biểu tượng `bieu-tuong-*.png` (vàng `#fde47f`, chữ B đen). Đổi file nhiều thì đổi tên bộ nhớ `bebyo-v1` trong `sw.js`.
+- Cài ra màn hình chính: `manifest.webmanifest`, `sw.js` (ưu tiên mạng, mất mạng thì dùng bản đã lưu; không giữ lại yêu cầu dịch và AI), biểu tượng `bieu-tuong-*.png` (vàng `#fde47f`, chữ B đen). Đổi file nhiều thì đổi tên bộ nhớ trong `sw.js` (đang là `bebyo-v2`, đổi 04/12/2026).
 - `chinh-sach.html`: trang quyền riêng tư song ngữ (dữ liệu đi đâu). Thêm dịch vụ gửi âm thanh ra ngoài (Soniox...) hoặc giữ giọng thật thì phải sửa trang này và xin đồng ý trước.
 - Bài kiểm tra mới: câu dài ba cụm nói liền (phụ đề có bản dịch trong lúc nói, ghép đúng một câu, dưới 1,5 giây), giả lập Android tự tắt máy nghe sau mỗi câu (mở lại dưới 0,4 giây, không mất câu), file cài ứng dụng, trang quyền riêng tư. Đo gần nhất: bản dịch cả câu 0,8 đến 1,4 giây sau khi ngừng nói (tùy mạng), máy nghe mở lại sau dưới 10 ms.
 
@@ -83,3 +83,37 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Máy chủ: `may-chu-dich/worker.js` (Cloudflare Worker, công khai được vì không chứa chìa khóa). Ô bí mật `AZURE_KEY`, chữ `AZURE_REGION`. Chỉ nhận từ trang Bebyo và localhost, câu tối đa 1.500 chữ, khoảng 90 lần mỗi phút mỗi máy. Trang gửi dạng `text/plain` để khỏi hỏi trước máy chủ.
 - Địa chỉ máy chủ đặt ở `MAY_CHU_DICH` trong app.js (đang trống, chờ chủ dự án làm theo `C:\Projects\bebyo-ghi-chu\HUONG-DAN-AZURE.md`). Thử máy chủ khác: `localStorage['bebyo-may-chu-dich']`.
 - Công cụ kiểm tra: MyMemory hết lượt thì dùng bộ dịch giả, mục chấm chất lượng thành lưu ý; có bài thử máy chủ dịch giả (gửi đúng, lỗi thì tự chuyển dự phòng).
+
+## Rà soát lớn 04/12/2026 (chủ dự án: thiết kế lại, chạy thử tự động tìm chỗ chậm, kẹt, ngắt quãng; thuật ngữ nha khoa, y tế, bất động sản; nói chen tiếng Anh)
+- **Im lặng khi làm việc** (chủ dự án dặn): mọi lần chạy thử phải tắt tiếng. `bebyo.mjs`, `chay-dai.mjs` và `xem-nhanh.mjs` mở trình duyệt với `--mute-audio` và thay `speechSynthesis` bằng giọng giả (vẫn đo được lúc đọc). Đừng bỏ hai chỗ này.
+- **Giao diện mới**:
+  - Trang đầu: dòng nhãn, tiêu đề lớn "Bạn nói tiếng Việt, khách nghe tiếng Anh." (máy tính 46px để vừa hai dòng; "tiếng Anh." không bị tách dòng nhờ `.nw`), năm thẻ chủ đề có biểu tượng và mô tả ngắn (`mo: [vi, en]` trong `thuat-ngu.js`), ba bước cách dùng, nút đen "Bắt đầu trò chuyện" (điện thoại: dính cuối màn hình). Thẻ AI chỉ hiện trên máy tính.
+  - Màn hình nói chuyện: thanh công cụ gồm Câu nhanh, Biên bản, Cài đặt (biểu tượng) và Kết thúc. Các nút nhỏ dưới mỗi câu nằm riêng một hàng (`.nut-hang`).
+  - Bảng Cài đặt `#cai-dat`: cách xưng hô, tự đọc to, đọc chậm, cách nghe, AI, xoay chữ phía khách (`#nut-xoay`, lớp `khong-xoay`).
+  - Biên bản có nút Chia sẻ (`#bb-chia-se`, chỉ hiện khi máy có `navigator.share`).
+- **Chủ đề**: Xã giao, Du lịch, Bất động sản, Nha khoa, Y tế. Nha khoa và Y tế có `luuY` (hiện khi bắt đầu). Y tế ghi rõ bản dịch máy chỉ hỗ trợ giao tiếp; chẩn đoán, liều thuốc, giấy tờ quan trọng cần người phiên dịch. Thêm thuật ngữ: chỉ dùng từ chuẩn ngành, không ghi giá hay pháp lý chưa chắc.
+- **Nói chen tiếng Anh và xưng hô** (trước khi dịch):
+  - `chuanHoaNghe` đổi chữ tiếng Anh máy nghe thành phiên âm ("ô kê", "thanh kiu"...) về lại tiếng Anh.
+  - `chuanXungHo` theo cách xưng hô chọn trong Cài đặt (`bebyo-xung-ho`: `em`, `anh-chi`, `toi`, `giu` = giữ nguyên), bảng `XH_CHUNG` và `XH`. Phân biệt "anh" gọi người nghe với "anh" là tân ngữ nhờ danh sách `TRUOC_NGOI`. Bỏ "chị/anh/em" trước tên riêng ("chị Lan" thành "Lan"). Không dùng cờ `i` với `\p{Lu}` (sẽ khớp cả chữ thường).
+  - Thử nhanh các hàm chữ không cần trình duyệt: tách đoạn từ `var CO_DAU` tới trước `var AI =` và từ `function chuanHoaNghe` tới `function dichCau`, chạy bằng node.
+- **Lượt nói** (học ngay trong cuộc, `DOAN` trong app.js):
+  - Sau mỗi lượt, đoán ai nói tiếp bằng số đếm `DOAN.sau`. Chỉ nghe tiếng Anh khi khá chắc khách sẽ nói (`benSau`, ngưỡng 0,66), vì máy nghe tiếng Anh gặp tiếng Việt chỉ ra chữ vô nghĩa.
+  - Nhịp chờ trước khi đọc `nhipCho()` từ 0,5 đến 1,4 giây, dài hơn với người hay ngừng rồi nói tiếp (`DOAN.noiTiep`). Máy nghe phải đã mở được ít nhất 0,45 giây (`r.tMo`) rồi mới đọc hoặc đổi bên.
+  - Người đang nói tiếp thì chưa đọc. Nửa câu sau khi ngừng suy nghĩ không tính là một lượt mới (`DOAN.tBanGiao`).
+  - Nghe tiếng Anh quá 9 giây không ai nói thì về nghe tiếng Việt.
+- **Mạng yếu**: thời gian chờ dịch và lúc gửi thêm yêu cầu thứ hai tính từ trung vị và phân vị 90 của 15 lần dịch gần nhất (`ghiToc`, `henCho`, `henHoiThem`), không dùng trung bình (một lần chậm làm hỏng cả chuỗi).
+- **Chạy thử dài**: `C:\Projects\bebyo-ghi-chu\cong-cu\chay-dai.mjs`, 10 tình huống: máy tính, Android, có và không đọc to, ngừng suy nghĩ, nói tiếp, độ chắc 0, mạng yếu, lỗi giọng đọc, tắt màn hình. Kết quả lưu ở `ket-qua-*.json` cạnh công cụ.
+
+  | Tình huống | Trước | Sau |
+  |---|---|---|
+  | Android tự đọc | 9 câu phải nói lại, mất 11% chữ | 0, mất 0% |
+  | Android không đọc | 11 câu phải nói lại | 0 |
+  | Ngừng suy nghĩ rồi nói tiếp | đúng 10/12, mất 31% chữ | đúng 11/12, mất 14% |
+  | Độ chắc 0 | đúng 7/12, 5 bản dịch rác | 12/12, 0 |
+  | Mạng yếu | đúng 10/12, 2 lần kẹt | 12/12, 0 kẹt, dịch trung vị 0,7 giây |
+  | Tắt màn hình rồi mở lại | đúng 4/12 | 12/12 |
+
+  Tiếng đọc bắt đầu khoảng 1,4 giây (máy tính) đến 1,8 giây (Android) sau khi ngừng nói: đó là nhịp chờ cố ý, chủ dự án chấp nhận 1 đến 2 giây.
+- **Giới hạn còn lại**: Android tắt máy nghe sau mỗi câu, nên ngừng suy nghĩ quá khoảng 0,75 giây có thể mất chữ đầu sau chỗ ngừng. Giai đoạn 2 (nghe liên tục qua dịch vụ trả phí) mới hết hẳn.
+- **Tìm kiếm Google**: `index.html` có mô tả, Open Graph, JSON-LD `WebApplication` (giá 0, không ghi đánh giá tự bịa), canonical. `gioi-thieu.html` và `chinh-sach.html` có mô tả và canonical. `sitemap.xml` liệt kê ba trang; thêm trang mới thì thêm vào đây. Không dùng `robots.txt`: trang nằm ở thư mục con `/bebyo/` nên máy tìm kiếm không đọc. Gửi sitemap trong Google Search Console phải do chủ dự án làm bằng tài khoản của mình.
+- **Xem nhanh giao diện**: `node C:\Projects\bebyo-ghi-chu\cong-cu\xem-nhanh.mjs <thư mục>` chụp phần đang thấy của trang đầu trên điện thoại (trên cùng, cuộn, cuối) và máy tính. Ảnh chụp cả trang của `bebyo.mjs` vẽ nút dính sai chỗ, đừng dựa vào đó để xem nút dính.
