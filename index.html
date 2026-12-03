@@ -2,19 +2,143 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bebyo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Bebyo – Trợ lý giao tiếp</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-         background: #ffffff; color: #141414; font-family: system-ui, sans-serif; text-align: center; padding: 16px; }
-  h1 { font-size: 40px; margin: 0 0 8px; }
-  p { color: #5f5f5a; font-size: 16px; margin: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --line: #e6e6e1; --ink: #141414; --ink2: #5f5f5a;
+    --vang: #fde47f; --xanh: #15803d; --do: #c2331b; --ngoc: #0f766e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .an { display: none !important; }
+
+  /* ===== Màn hình chính ===== */
+  #trang-chu { max-width: 520px; margin: 0 auto; padding: 28px 16px 40px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 28px; letter-spacing: -.5px; }
+  .logo i { width: 40px; height: 40px; border-radius: 12px; background: var(--vang); display: grid; place-items: center; font-style: normal; font-size: 22px; }
+  .gioi-thieu { color: var(--ink2); margin: 8px 0 24px; }
+  h2 { font-size: 15px; margin: 22px 0 10px; color: var(--ink2); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 10px 16px; min-height: 44px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .che-do { display: grid; gap: 10px; }
+  .the { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 16px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+  .the[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .the b { display: block; }
+  .the span { color: var(--ink2); font-size: 14px; }
+  .the .so { font-size: 26px; width: 40px; text-align: center; flex: none; }
+  .the .sap { color: var(--do); font-size: 13px; font-weight: 600; }
+  .bat-dau { width: 100%; margin-top: 26px; background: var(--vang); border: 0; border-radius: 16px; padding: 18px; font-size: 18px; font-weight: 700; }
+  .ghi-chu { color: var(--ink2); font-size: 13px; margin-top: 18px; }
+  .canh-bao { background: #fff4f2; color: var(--do); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 16px; }
+
+  /* ===== Màn hình nói chuyện ===== */
+  #noi-chuyen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .nua { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; }
+  .nua.tren { transform: rotate(180deg); background: var(--bg2); }
+  #noi-chuyen.khong-xoay .nua.tren { transform: none; }
+  .dong { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  .trong { margin: auto; color: var(--ink2); text-align: center; font-size: 15px; }
+  .tin { max-width: 92%; }
+  .tin.cua-minh { align-self: flex-end; text-align: right; color: var(--ink2); font-size: 14px; }
+  .tin.cua-ban { align-self: flex-start; font-size: 22px; font-weight: 600; line-height: 1.3; }
+  .tin .ghi { font-size: 13px; font-weight: 400; color: var(--ink2); margin-top: 4px; }
+  .tin .loi { display: inline-block; font-size: 13px; font-weight: 600; color: var(--do); background: #fff4f2; border-radius: 8px; padding: 3px 8px; margin-top: 4px; }
+  .tin .nut-nho { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; margin: 6px 6px 0 0; min-height: 32px; }
+  .tin .nut-nho.da-bao { color: var(--do); border-color: var(--do); }
+  .dang-nghe { min-height: 24px; color: var(--ink2); font-style: italic; font-size: 15px; }
+  .mic { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; border: 0; border-radius: 18px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 700; }
+  .mic svg { width: 24px; height: 24px; }
+  .mic.nghe { background: var(--xanh); animation: dap 1.2s ease-in-out infinite; }
+  .mic:disabled { opacity: .35; }
+  @keyframes dap { 50% { box-shadow: 0 0 0 8px rgba(21,128,61,.18); } }
+  .thanh { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .thanh .nganh { font-weight: 700; font-size: 14px; padding: 0 6px; white-space: nowrap; }
+  .thanh button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 12px; font-size: 14px; white-space: nowrap; min-height: 40px; }
+  .thanh .ket-thuc { margin-left: auto; background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* ===== Biên bản ===== */
+  #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
+  .hop { background: var(--bg); width: 100%; max-width: 560px; max-height: 88dvh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+  .hop-dau { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--line); }
+  .hop-dau b { font-size: 18px; }
+  .hop-dau button { border: 0; background: var(--bg2); border-radius: 999px; width: 40px; height: 40px; font-size: 18px; }
+  .hop-than { overflow-y: auto; padding: 8px 16px; }
+  .bb-dong { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .bb-dong small { color: var(--ink2); }
+  .bb-dong .dich { color: var(--ink2); }
+  .hop-chan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .hop-chan button { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
+  .hop-chan .chinh { background: var(--vang); border-color: var(--vang); }
+  .hop-chan .rong { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
-  <main>
-    <h1>Bebyo</h1>
-    <p>Trang đang được xây dựng.</p>
-  </main>
+
+<!-- ===== Màn hình chính ===== -->
+<main id="trang-chu">
+  <div class="logo"><i>B</i>Bebyo</div>
+  <p class="gioi-thieu">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</p>
+
+  <h2>1. Bạn đang nói chuyện về</h2>
+  <div class="chips" id="chon-nganh"></div>
+
+  <h2>2. Cách dùng</h2>
+  <div class="che-do">
+    <button class="the" data-che-do="chung" aria-pressed="true">
+      <span class="so">📱</span>
+      <span><b>Dùng chung một điện thoại</b><span>Đặt điện thoại giữa hai người. Nửa trên cho khách, nửa dưới cho bạn.</span></span>
+    </button>
+    <button class="the" data-che-do="rieng" aria-pressed="false">
+      <span class="so">📲</span>
+      <span><b>Mỗi người một điện thoại</b><span>Khách quét mã QR là vào cùng cuộc nói chuyện.</span><br><span class="sap">Sắp có</span></span>
+    </button>
+  </div>
+
+  <button class="bat-dau" id="nut-bat-dau">Bắt đầu nói chuyện</button>
+  <div class="canh-bao an" id="khong-ho-tro"></div>
+
+  <p class="ghi-chu">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn.</p>
+</main>
+
+<!-- ===== Màn hình nói chuyện ===== -->
+<section id="noi-chuyen" class="an" aria-label="Cuộc nói chuyện">
+  <div class="nua tren" lang="en">
+    <div class="dong" id="dong-en"><p class="trong">Tap the button and speak English.<br>Your words will be translated into Vietnamese.</p></div>
+    <div class="dang-nghe" id="nghe-en"></div>
+    <button class="mic" id="mic-en" data-ben="en"></button>
+  </div>
+  <div class="thanh">
+    <span class="nganh" id="ten-nganh"></span>
+    <button id="nut-bien-ban">Biên bản</button>
+    <button id="nut-xoay" aria-label="Xoay nửa trên">⟳ Xoay</button>
+    <button class="ket-thuc" id="nut-ket-thuc">Kết thúc</button>
+  </div>
+  <div class="nua duoi" lang="vi">
+    <div class="dong" id="dong-vi"><p class="trong">Bấm nút rồi nói tiếng Việt.<br>Khách sẽ nghe bằng tiếng Anh.</p></div>
+    <div class="dang-nghe" id="nghe-vi"></div>
+    <button class="mic" id="mic-vi" data-ben="vi"></button>
+  </div>
+</section>
+
+<!-- ===== Biên bản ===== -->
+<div id="bien-ban" class="an" role="dialog" aria-modal="true" aria-label="Biên bản">
+  <div class="hop">
+    <div class="hop-dau"><b>Biên bản cuộc nói chuyện</b><button id="dong-bb" aria-label="Đóng">✕</button></div>
+    <div class="hop-than" id="bb-noi-dung"></div>
+    <div class="hop-chan">
+      <button class="chinh" id="bb-tai">Tải file</button>
+      <button id="bb-email">Gửi email</button>
+      <button class="rong" id="bb-loi">Tải danh sách câu dịch sai</button>
+    </div>
+  </div>
+</div>
+
+<script src="thuat-ngu.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

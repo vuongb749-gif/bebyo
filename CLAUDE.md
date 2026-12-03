@@ -14,4 +14,8 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Mỗi khi chủ trang nói điều gì về Bebyo, ghi ngay vào file đó kèm ngày. Không chép nội dung file đó vào repo vì repo công khai.
 
 ## Các file
-- `index.html`: trang chính.
+- `index.html`: giao diện (màn hình chính, màn hình nói chuyện chia đôi, hộp biên bản). Nền trắng, màu vàng `#fde47f` cho nút chính.
+- `app.js`: nghe giọng (SpeechRecognition của trình duyệt), dịch (MyMemory, miễn phí, bản thử), đọc to (speechSynthesis), agent kiểm lỗi (`kiemLoi`: con số, thuật ngữ), biên bản, nút "Dịch sai?" lưu trên máy (`bebyo-loi`).
+- `thuat-ngu.js`: kho thuật ngữ theo ngành (`window.BEBYO_NGANH`). Thuật ngữ được thay trước khi dịch rồi kiểm lại sau khi dịch.
+- Kiểm thử không cần micro: `window.__bebyo.batDau()` rồi `window.__bebyo.thu('vi', 'câu')`.
+- Chưa có: chế độ mỗi người một điện thoại (cần máy chủ), nhận giọng từng người, dịch bằng giọng của chính mình, dịch AI chất lượng cao (cần tài khoản trả phí của chủ dự án).
