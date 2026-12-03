@@ -1,478 +1,244 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-ng="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bebyo · Bạn nói tiếng Việt, khách nghe tiếng Anh</title>
-<meta name="description" content="Bebyo là trợ lý phiên dịch cho người Việt làm việc với khách nước ngoài: nghe, dịch, đọc to và kiểm lại con số. Dùng ngay trên trình duyệt điện thoại, đang miễn phí.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Bebyo · Bạn nói tiếng Việt, khách nghe tiếng Anh">
-<meta property="og:description" content="Trợ lý phiên dịch cho người Việt làm việc với khách nước ngoài. Đặt điện thoại giữa hai người, Bebyo nghe, dịch và đọc to.">
+<meta name="color-scheme" content="only light">
+<title>Bebyo · Trợ lý phiên dịch cho người Việt</title>
+<meta name="description" content="Bebyo: đặt điện thoại giữa hai người, Bebyo nghe, dịch Việt Anh, đọc to và kiểm lại con số. Dùng ngay trên trình duyệt, đang miễn phí.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23fde47f'/><text x='16' y='23' font-family='Arial' font-weight='800' font-size='19' text-anchor='middle' fill='%23141414'>B</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="scrollcraft.css">
+<script>
+  // Nhớ ngôn ngữ đã chọn; lần đầu theo ngôn ngữ của máy.
+  (function () {
+    var ng = 'vi';
+    try { ng = localStorage.getItem('bebyo-ngon-ngu') || (/^vi/i.test(navigator.language || 'vi') ? 'vi' : 'en'); } catch (e) {}
+    document.documentElement.setAttribute('data-ng', ng);
+    document.documentElement.lang = ng;
+  })();
+</script>
 <style>
+  /* Cùng bộ màu, cùng kiểu chữ với ứng dụng (index.html) */
   :root {
-    --sc-canvas:     #ffffff;
-    --sc-surface:    #f3f3ef;
-    --sc-ink:        #141414;
-    --sc-ink-soft:   #55554f;
-    --sc-accent:     #fde47f;
-    --sc-accent-ink: #141414;
-    --sc-font-display: "Be Vietnam Pro", system-ui, sans-serif;
-    --sc-font-text:    "Be Vietnam Pro", system-ui, sans-serif;
-    --sc-shadow-color: 40 10% 30%;
-    --vach: 50%;            /* vị trí vạch giữa, phần kết kéo nó về mép phải */
-    --do: #b42318;          /* chỉ dùng cho cảnh báo con số */
-    --xanh: #15803d;        /* chỉ dùng cho dấu khớp */
+    --bg: #ffffff; --bg2: #f5f5f3; --line: #e6e6e1; --ink: #141414; --ink2: #5f5f5a;
+    --vang: #fde47f; --xanh: #15803d; --do: #c2331b; --ngoc: #0f766e;
+    color-scheme: only light;
   }
-  html { background: var(--sc-canvas); }
-  body { color: var(--sc-ink); font-family: var(--sc-font-text); }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  button, input { font: inherit; color: inherit; }
   a { color: inherit; }
-  :focus-visible { outline: 3px solid var(--sc-ink); outline-offset: 3px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+  html[data-ng="vi"] .e, html[data-ng="en"] .v { display: none !important; }
 
-  /* ===== Hai nền và vạch giữa: giữ suốt trang ===== */
-  .nen { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-  .nen__en { position: absolute; top: 0; bottom: 0; right: 0; left: var(--vach); background: var(--sc-surface); }
-  .vach { position: fixed; top: 0; bottom: 0; left: var(--vach); width: 1px; z-index: 40; pointer-events: none; background: color-mix(in oklab, var(--sc-ink) 14%, transparent); }
-  .vach__day { position: absolute; inset: 0; background: var(--sc-ink); transform-origin: top; transform: scaleY(var(--tien, 0)); }
-  main, .vach-the { position: relative; z-index: 2; }
+  .khung { max-width: 520px; margin: 0 auto; padding: 0 16px; }
 
-  /* Thẻ trên vạch: là thanh điều hướng của trang */
-  .vach-the { position: fixed; top: 14px; left: clamp(230px, var(--vach), calc(100% - 230px)); translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: 4px; padding: 5px; background: var(--sc-canvas); border: 1px solid color-mix(in oklab, var(--sc-ink) 12%, transparent); border-radius: 999px; box-shadow: 0 6px 20px -8px hsl(var(--sc-shadow-color) / .35); white-space: nowrap; }
-  .vach-the__ben { font-size: 13px; font-weight: 600; color: var(--sc-ink-soft); padding: 0 10px; }
-  .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; text-decoration: none; padding: 4px 10px 4px 4px; }
-  .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--sc-accent); display: grid; place-items: center; font-style: normal; font-size: 15px; }
-  .nut { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--sc-accent); color: var(--sc-accent-ink); font-weight: 700; text-decoration: none; white-space: nowrap; border: 0; font: inherit; font-weight: 700; cursor: pointer; transition: transform 140ms var(--sc-ease-out), box-shadow 140ms var(--sc-ease-out); box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 16px -8px rgba(120,90,0,.45); }
-  .nut:hover { transform: translateY(-1px); }
-  .nut:active { transform: translateY(0) scale(.98); }
-  .vach-the .nut { min-height: 38px; padding: 0 16px; font-size: 14px; }
+  /* Thanh trên cùng */
+  .dau { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .dau .khung { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; text-decoration: none; }
+  .logo i { width: 32px; height: 32px; border-radius: 10px; background: var(--vang); display: grid; place-items: center; font-style: normal; font-size: 17px; }
+  .doi-ng { margin-left: auto; display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .doi-ng button { border: 0; background: transparent; border-radius: 999px; min-width: 48px; min-height: 38px; font-size: 14px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+  .doi-ng button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
-  /* ===== Bố cục hai cột ===== */
-  .doi { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .cot { padding-inline: clamp(1.25rem, 4.5vw, 5rem); min-width: 0; }
-  .cot--vi { padding-right: clamp(1.5rem, 4vw, 4rem); }
-  .cot--en { padding-left: clamp(1.5rem, 4vw, 4rem); }
-  .nhan { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sc-ink-soft); margin: 0 0 18px; }
-  .lon { font-family: var(--sc-font-display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; margin: 0; text-wrap: balance; }
-  .lon--xl { font-size: clamp(2.6rem, 1.4rem + 4.6vw, 6.2rem); }
-  .lon--lg { font-size: clamp(2.1rem, 1.3rem + 3vw, 4.4rem); }
-  .lon--md { font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.7rem); letter-spacing: -0.025em; line-height: 1.08; }
-  .chu { font-size: clamp(1.02rem, .97rem + .25vw, 1.15rem); line-height: 1.62; color: var(--sc-ink-soft); max-width: 46ch; margin: 18px 0 0; text-wrap: pretty; }
-  .chu strong { color: var(--sc-ink); font-weight: 600; }
+  /* Mở đầu */
+  .mo { padding: 28px 0 8px; }
+  .mo h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.8px; margin: 0; }
+  .mo p { color: var(--ink2); margin: 10px 0 0; font-size: 17px; }
+  .nut { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 20px; background: var(--vang); border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; text-decoration: none; color: var(--ink); cursor: pointer; }
+  .nut-phu { display: block; text-align: center; color: var(--ink2); font-size: 14px; margin-top: 10px; padding: 6px; }
 
-  /* ===== 1. Mở đầu ===== */
-  .mo { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding-top: 110px; overflow: clip; position: relative; }
-  .mo .doi { align-items: end; padding-bottom: clamp(1.5rem, 4vh, 3rem); position: relative; }
-  .mo .cot--en { text-align: left; }
-  .bong { position: absolute; z-index: 0; font-weight: 800; letter-spacing: -0.05em; line-height: .85; font-size: clamp(6rem, 3rem + 13vw, 17rem); color: color-mix(in oklab, var(--sc-ink) 5%, transparent); pointer-events: none; user-select: none; white-space: nowrap; top: 14vh; }
-  .bong--vi { right: calc(50% + clamp(1rem, 3vw, 3rem)); }
-  .bong--en { left: calc(50% + clamp(1rem, 3vw, 3rem)); }
-  .mo .cot > * { position: relative; z-index: 1; }
-  .mo__hanh { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
-  .mo__phu { font-size: 14px; color: var(--sc-ink-soft); }
+  /* Mô phỏng màn hình nói chuyện: giống ứng dụng */
+  .may { margin: 26px auto 6px; width: 100%; max-width: 330px; border: 10px solid var(--ink); border-radius: 36px; overflow: hidden; background: var(--bg); box-shadow: 0 18px 40px -20px rgba(20,20,20,.5); }
+  .may .nua { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .may .tren { transform: rotate(180deg); background: var(--bg2); }
+  .may .tin-dich { font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .may .tin-goc { align-self: flex-end; text-align: right; color: var(--ink2); font-size: 13px; }
+  .may .ghi { font-size: 12.5px; color: var(--ink2); font-weight: 400; margin-top: 2px; }
+  .may .mic { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; margin-top: 6px; }
+  .may .mic.nghe { background: var(--xanh); }
+  .may .thanh { display: flex; gap: 5px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 12px; flex-wrap: wrap; }
+  .may .thanh b { padding: 0 4px; }
+  .may .thanh span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; }
+  .may .thanh .kt { margin-left: auto; background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chu-may { text-align: center; font-size: 13px; color: var(--ink2); margin: 8px 0 0; }
 
-  /* Làn chữ: câu chạy qua vạch thì đổi tiếng ngay tại vạch (điểm nhấn riêng của trang) */
-  .lan-nhom { position: relative; z-index: 1; padding: 10px 0 clamp(2rem, 6vh, 4rem); display: grid; gap: 14px; }
-  .lan { position: relative; height: 54px; }
-  .cau { position: absolute; top: 0; left: 0; height: 54px; display: grid; will-change: transform; }
-  .cau > span { grid-area: 1 / 1; display: flex; align-items: center; padding: 0 20px; border-radius: 999px; font-size: clamp(15px, .9rem + .25vw, 18px); font-weight: 500; white-space: nowrap; border: 1px solid color-mix(in oklab, var(--sc-ink) 12%, transparent); }
-  .cau .vi { background: var(--sc-canvas); color: var(--sc-ink); }
-  .cau .en { background: var(--sc-ink); color: #fff; border-color: var(--sc-ink); }
-  .cau .vi::before { content: "VI"; font-size: 11px; font-weight: 700; color: var(--sc-ink-soft); margin-right: 10px; }
-  .cau .en::before { content: "EN"; font-size: 11px; font-weight: 700; color: var(--sc-accent); margin-right: 10px; }
+  /* Các mục */
+  section { padding: 30px 0 4px; }
+  h2 { font-size: 22px; letter-spacing: -.4px; margin: 0 0 14px; line-height: 1.25; }
+  .ds { display: grid; gap: 10px; }
+  .the { display: flex; gap: 14px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; background: var(--bg); }
+  .the .bt { font-size: 24px; width: 34px; text-align: center; flex: none; line-height: 1.3; }
+  .the b { display: block; font-size: 16px; }
+  .the span.mt { display: block; color: var(--ink2); font-size: 14.5px; margin-top: 2px; }
+  .sap { display: inline-block; color: var(--do); font-size: 13px; font-weight: 600; margin-top: 4px; }
 
-  /* ===== 2. Không hiểu nhau ===== */
-  .cang { height: 100%; display: grid; grid-template-rows: auto 1fr; padding-top: 110px; }
-  .cang__dau { padding-bottom: 2vh; }
-  .cang__cap { position: relative; }
-  .cang__cap .doi { position: absolute; inset: 0; align-items: center; }
-  .cang__vi { font-size: clamp(1.5rem, 1rem + 1.9vw, 2.8rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; margin: 0; max-width: 18ch; text-wrap: balance; }
-  .cang__en { font-size: clamp(1.4rem, .95rem + 1.7vw, 2.5rem); font-weight: 500; font-style: italic; letter-spacing: -0.02em; line-height: 1.2; margin: 0; max-width: 18ch; color: var(--sc-ink); text-wrap: balance; }
+  .buoc { list-style: none; margin: 0; padding: 0; counter-reset: b; display: grid; gap: 12px; }
+  .buoc li { counter-increment: b; display: flex; gap: 14px; align-items: flex-start; }
+  .buoc li::before { content: counter(b); flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--vang); display: grid; place-items: center; font-weight: 800; }
+  .buoc b { display: block; padding-top: 6px; }
+  .buoc span { color: var(--ink2); font-size: 14.5px; }
 
-  /* ===== 3. Bebyo đứng giữa ===== */
-  .giua { padding: clamp(6rem, 12vw, 10rem) 0; }
-  .mau { background: var(--sc-canvas); border: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); border-radius: 22px; padding: 22px; box-shadow: 0 2px 4px hsl(var(--sc-shadow-color) / .06), 0 18px 40px -18px hsl(var(--sc-shadow-color) / .35); max-width: 34rem; }
-  .mau__dau { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--sc-ink-soft); padding-bottom: 14px; border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 8%, transparent); margin-bottom: 14px; }
-  .mau__dau b { color: var(--sc-ink); font-weight: 600; }
-  .loi-noi { padding: 10px 0; }
-  .loi-noi + .loi-noi { border-top: 1px dashed color-mix(in oklab, var(--sc-ink) 10%, transparent); }
-  .loi-noi small { display: block; font-size: 12px; font-weight: 600; color: var(--sc-ink-soft); margin-bottom: 4px; }
-  .loi-noi .goc { font-size: 15px; color: var(--sc-ink-soft); margin: 0; }
-  .loi-noi .dich { font-size: 19px; font-weight: 600; margin: 2px 0 0; line-height: 1.35; }
-  .loi-noi .giai { font-size: 13px; color: var(--sc-ink-soft); margin: 4px 0 0; }
+  /* Gõ thử */
+  .thu { background: var(--bg2); border-radius: 20px; padding: 18px 16px; }
+  .thu h2 { margin-bottom: 6px; }
+  .thu > p { color: var(--ink2); font-size: 14.5px; margin: 0 0 12px; }
+  .o-go { display: flex; gap: 8px; }
+  .o-go input { flex: 1; min-width: 0; min-height: 52px; border: 1.5px solid var(--ink); border-radius: 14px; padding: 0 14px; font-size: 17px; background: var(--bg); }
+  .o-go button { min-height: 52px; border: 0; border-radius: 14px; background: var(--vang); padding: 0 18px; font-weight: 700; cursor: pointer; }
+  .goi-y { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .goi-y button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: 14px; cursor: pointer; text-align: left; }
+  .kq { margin-top: 14px; min-height: 30px; }
+  .kq .dich { font-size: 21px; font-weight: 600; line-height: 1.3; margin: 0; }
+  .kq .ghi { font-size: 13.5px; color: var(--ink2); margin: 6px 0 0; }
+  .dau-so { display: inline-block; font-size: 13.5px; font-weight: 600; border-radius: 8px; padding: 3px 8px; margin-top: 6px; }
+  .dau-so.khop { color: var(--xanh); background: #ecf7ef; }
+  .dau-so.lech { color: var(--do); background: #fff4f2; }
 
-  /* ===== 4. Kiểm con số ===== */
-  .kiem { height: 100%; display: grid; align-content: center; padding-top: 80px; }
-  .kiem__dong { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
-  .kiem__cap { position: relative; height: 210px; margin-top: 34px; }
-  .kiem__cap > .kiem__dong { position: absolute; inset: 0; }
-  .so { font-size: clamp(2rem, 1.2rem + 3vw, 4.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 0; }
-  .dau { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; font-weight: 600; padding: 6px 12px; border-radius: 999px; }
-  .dau--khop { color: var(--xanh); background: color-mix(in oklab, var(--xanh) 10%, white); }
-  .dau--lech { color: var(--do); background: color-mix(in oklab, var(--do) 9%, white); }
+  /* Hỏi đáp */
+  details { border-top: 1px solid var(--line); }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 54px; padding: 10px 0; font-weight: 600; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 22px; color: var(--ink2); font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 0 0 14px; color: var(--ink2); font-size: 15px; }
 
-  /* ===== 5. Bạn được gì ===== */
-  .duoc { padding: clamp(6rem, 11vw, 9rem) 0 clamp(4rem, 8vw, 7rem); }
-  .duoc .doi + .doi { margin-top: clamp(4rem, 9vw, 7rem); }
-  .ds { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 0; max-width: 34rem; }
-  .ds li { padding: 16px 0; border-top: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); }
-  .ds li:last-child { border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); }
-  .ds b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-  .ds span { display: block; font-size: 15px; color: var(--sc-ink-soft); line-height: 1.55; margin-top: 4px; }
-  .the-nho { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--sc-ink); color: #fff; margin-left: 6px; vertical-align: 2px; }
-  .the-nho--sap { background: transparent; color: var(--sc-ink-soft); border: 1px solid color-mix(in oklab, var(--sc-ink) 18%, transparent); }
-  .buoc { counter-reset: b; list-style: none; padding: 0; margin: 28px 0 0; max-width: 34rem; }
-  .buoc li { counter-increment: b; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 14px 0; }
-  .buoc li::before { content: counter(b); width: 44px; height: 44px; border-radius: 50%; background: var(--sc-accent); display: grid; place-items: center; font-weight: 800; font-size: 18px; }
-  .buoc b { display: block; font-size: 17px; padding-top: 2px; }
-  .buoc span { display: block; font-size: 15px; color: var(--sc-ink-soft); line-height: 1.55; margin-top: 2px; }
-  .hoi { margin-top: 24px; max-width: 34rem; }
-  .hoi details { border-top: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); }
-  .hoi details:last-child { border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); }
-  .hoi summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 16px 0; min-height: 48px; font-size: 17px; font-weight: 600; }
-  .hoi summary::-webkit-details-marker { display: none; }
-  .hoi summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--sc-ink-soft); transition: transform 180ms var(--sc-ease-out); }
-  .hoi details[open] summary::after { transform: rotate(45deg); }
-  .hoi p { margin: 0 0 18px; font-size: 15px; line-height: 1.6; color: var(--sc-ink-soft); max-width: 52ch; }
-
-  /* ===== 6. Đến lượt bạn (kết) ===== */
-  .ket { height: 100%; display: grid; grid-template-rows: 1fr auto; padding-top: 100px; }
-  .ket__than { align-self: center; width: min(46rem, calc(var(--vach) - 2 * clamp(1.25rem, 4.5vw, 5rem))); margin-left: clamp(1.25rem, 4.5vw, 5rem); min-width: min(100% - 2.5rem, 22rem); }
-  .ket__phai { position: absolute; top: 50%; left: calc(var(--vach) + clamp(1.5rem, 4vw, 4rem)); right: clamp(1.25rem, 4.5vw, 5rem); translate: 0 -50%; opacity: var(--phai, 1); }
-  .thu { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; }
-  .thu input { flex: 1 1 18rem; min-width: 0; min-height: 56px; border-radius: 16px; border: 1.5px solid var(--sc-ink); padding: 0 18px; font: inherit; font-size: 18px; background: var(--sc-canvas); color: var(--sc-ink); }
-  .thu button { min-height: 56px; }
-  .thu-kq { margin-top: 18px; min-height: 96px; }
-  .thu-kq .dich { font-size: clamp(1.4rem, 1rem + 1.4vw, 2.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
-  .thu-kq .ghi { font-size: 14px; color: var(--sc-ink-soft); margin: 8px 0 0; }
-  .thu-goi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .thu-goi button { border: 1px solid color-mix(in oklab, var(--sc-ink) 14%, transparent); background: var(--sc-canvas); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; color: var(--sc-ink); }
-  .ket__cuoi { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
-  .chan { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 18px clamp(1.25rem, 4.5vw, 5rem) calc(18px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--sc-ink-soft); border-top: 1px solid color-mix(in oklab, var(--sc-ink) 8%, transparent); background: var(--sc-canvas); }
-
-  /* ===== Điện thoại: hai nửa xếp trên dưới, nền riêng từng nửa ===== */
-  @media (max-width: 760px) {
-    .nen, .vach { display: none; }
-    .vach-the { left: 50%; top: 10px; }
-    .vach-the__ben { display: none; }
-    .doi { grid-template-columns: 1fr; }
-    .cot { padding-inline: 20px; }
-    .cot--en { background: var(--sc-surface); padding-top: 22px; padding-bottom: 22px; }
-    .mo { padding-top: 84px; }
-    .mo .doi { gap: 0; }
-    .mo .cot--vi { padding-bottom: 22px; }
-    .bong { font-size: 7rem; top: 9vh; }
-    .bong--vi { left: 12px; right: auto; }
-    .bong--en { display: none; }
-    .cang { padding-top: 76px; }
-    .cang__cap .doi { align-content: center; }
-    .cang__cap .cot--en { background: transparent; padding-top: 14px; }
-    .kiem { padding-top: 70px; }
-    .kiem__cap { height: 300px; }
-    .kiem__dong { grid-template-columns: 1fr; gap: 6px; }
-    .kiem__dong .cot--en { background: transparent; padding-top: 0; }
-    .ket { padding-top: 76px; height: auto; display: block; }
-    .chan { margin-top: 56px; }
-    .lan-nhom::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in oklab, var(--sc-ink) 18%, transparent); }
-    .lan-nhom { overflow: clip; }
-    .ket__than { width: auto; margin: 0 20px; min-width: 0; }
-    .ket__phai { display: none; }
-    .giua .cot--en, .duoc .cot--en { margin-top: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nut, .hoi summary::after { transition: none; }
-  }
+  .cuoi { padding: 34px 0 calc(28px + env(safe-area-inset-bottom)); }
+  .chan { color: var(--ink2); font-size: 13px; margin-top: 22px; }
 </style>
 </head>
 <body>
 
-<div class="nen" aria-hidden="true"><div class="nen__en"></div></div>
-<div class="vach" aria-hidden="true"><div class="vach__day"></div></div>
+<header class="dau">
+  <div class="khung">
+    <a class="logo" href="./"><i>B</i>Bebyo</a>
+    <div class="doi-ng" role="group" aria-label="Ngôn ngữ / Language">
+      <button type="button" data-ng="vi" aria-pressed="true">VI</button>
+      <button type="button" data-ng="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
 
-<nav class="vach-the" aria-label="Bebyo">
-  <span class="vach-the__ben">Tiếng Việt</span>
-  <a class="logo" href="#dau" aria-label="Bebyo, về đầu trang"><i>B</i>Bebyo</a>
-  <a class="nut" href="./">Dùng thử miễn phí</a>
-  <span class="vach-the__ben" lang="en">English</span>
-</nav>
+<main class="khung">
 
-<main id="dau">
+  <div class="mo">
+    <h1><span class="v">Bạn nói tiếng Việt, khách nghe tiếng Anh.</span><span class="e">You speak English, they hear Vietnamese.</span></h1>
+    <p><span class="v">Đặt điện thoại giữa hai người. Bebyo nghe, dịch và đọc to cho người kia. Không cần cài ứng dụng.</span><span class="e">Put one phone between you. Bebyo listens, translates and reads it aloud for the other person. Nothing to install.</span></p>
+    <a class="nut" href="./"><span class="v">Mở Bebyo, dùng miễn phí</span><span class="e">Open Bebyo, it's free</span></a>
+    <a class="nut-phu" href="#thu"><span class="v">hoặc gõ thử một câu ngay trên trang này</span><span class="e">or try a sentence right on this page</span></a>
 
-  <!-- 1 · Nhận ra mình: hai nửa, câu chạy qua vạch thì đổi tiếng -->
-  <section class="mo" data-sc-act="flow" aria-labelledby="tieu-de">
-    <span class="bong bong--vi" data-sc-parallax="-1.4" aria-hidden="true">Xin chào</span>
-    <span class="bong bong--en" data-sc-parallax="-1" aria-hidden="true" lang="en">Hello</span>
-    <div class="doi">
-      <div class="cot cot--vi">
-        <p class="nhan">Cho người Việt làm việc với khách nước ngoài</p>
-        <h1 class="lon lon--xl" id="tieu-de">Bạn nói tiếng Việt.</h1>
-        <p class="chu">Đặt điện thoại giữa hai người. Bebyo nghe, dịch và đọc to cho người kia, ngay trên trình duyệt, <strong>không cần cài ứng dụng</strong>.</p>
-        <div class="mo__hanh">
-          <a class="nut" href="./">Dùng thử miễn phí</a>
-          <span class="mo__phu">Đang miễn phí trong giai đoạn dùng thử</span>
-        </div>
+    <div class="may" aria-hidden="true">
+      <div class="nua tren">
+        <div class="tin-goc">Căn này đã có sổ hồng, giá 2 tỷ 5.</div>
+        <div class="tin-dich">This unit has its pink book, priced at 2.5 billion VND.<div class="ghi">pink book = ownership certificate</div></div>
+        <div class="mic">🎤 English</div>
       </div>
-      <div class="cot cot--en" lang="en">
-        <p class="lon lon--xl">Your guest hears English.</p>
-        <p class="chu">And when they answer, you hear Vietnamese. Each of you reads your own half of the screen.</p>
+      <div class="thanh"><b>🏢 BĐS</b><span>📄</span><span>🔄</span><span>🔊</span><span class="kt">Kết thúc</span></div>
+      <div class="nua">
+        <div class="tin-goc">Is it freehold?</div>
+        <div class="tin-dich">Có phải sở hữu lâu dài không?</div>
+        <div class="mic nghe">🎤 Đang nghe…</div>
       </div>
     </div>
-    <div class="lan-nhom" aria-hidden="true">
-      <div class="lan" data-huong="1"><div class="cau"><span class="vi">Căn hộ này đã có sổ hồng.</span><span class="en">This apartment has its pink book (ownership certificate).</span></div></div>
-      <div class="lan" data-huong="-1"><div class="cau"><span class="vi">Tôi trả bằng thẻ được không?</span><span class="en">Can I pay by card?</span></div></div>
-      <div class="lan" data-huong="1"><div class="cau"><span class="vi">Giá 2 tỷ 5, bàn giao quý 2.</span><span class="en">The price is 2.5 billion VND, handover in Q2.</span></div></div>
-    </div>
-  </section>
+    <p class="chu-may"><span class="v">Màn hình nói chuyện của Bebyo (ví dụ minh họa). Nửa trên quay về phía khách.</span><span class="e">Bebyo's conversation screen (example). The top half faces your guest.</span></p>
+  </div>
 
-  <!-- 2 · Không hiểu nhau: hai cột lệch nhau, từng cặp câu -->
-  <section data-sc-act="pin" data-sc-span="2.1" aria-label="Khi không hiểu nhau">
-    <div data-sc-stage class="cang">
-      <div class="doi cang__dau">
-        <div class="cot cot--vi" data-sc-cue="0 0.96 0 0.08"><h2 class="lon lon--md">Không hiểu nhau là mất khách.</h2></div>
-        <div class="cot cot--en" lang="en" data-sc-cue="0 0.96 0 0.08"><p class="nhan" style="margin:0">What your guest is thinking</p></div>
-      </div>
-      <div class="cang__cap">
-        <div class="doi" data-sc-cue="0 0.36 0">
-          <div class="cot cot--vi"><p class="cang__vi">Khách hỏi giá. Bạn bấm máy tính rồi giơ lên.</p></div>
-          <div class="cot cot--en" lang="en"><p class="cang__en">“Is that two point five, or twenty five?”</p></div>
-        </div>
-        <div class="doi" data-sc-cue="0.31 0.68">
-          <div class="cot cot--vi"><p class="cang__vi">Gọi người phiên dịch thì họ hẹn tuần sau.</p></div>
-          <div class="cot cot--en" lang="en"><p class="cang__en">“I fly home on Friday.”</p></div>
-        </div>
-        <div class="doi" data-sc-cue="0.63 1 0.25 0.08">
-          <div class="cot cot--vi"><p class="cang__vi">Dịch từng chữ, khách không biết “sổ hồng” là gì.</p></div>
-          <div class="cot cot--en" lang="en"><p class="cang__en">“Pink book? Is that a legal document?”</p></div>
-        </div>
-      </div>
+  <section aria-labelledby="cn">
+    <h2 id="cn"><span class="v">Bebyo làm được gì</span><span class="e">What Bebyo does</span></h2>
+    <div class="ds">
+      <div class="the"><span class="bt">🔄</span><div><b><span class="v">Tự động nghe liên tục</span><span class="e">Hands-free listening</span></b><span class="mt"><span class="v">Không cần bấm. Ai nói máy cũng tự nghe, dịch, đọc cho người kia rồi chuyển lượt.</span><span class="e">No tapping. Whoever speaks, Bebyo listens, translates, reads it aloud and switches turns.</span></span></div></div>
+      <div class="the"><span class="bt">👆</span><div><b><span class="v">Bấm để nói, bấm để dừng</span><span class="e">Tap to talk, tap to stop</span></b><span class="mt"><span class="v">Nói bao lâu cũng được, bấm dừng thì dịch trọn đoạn. Hợp với chỗ ồn, câu dài.</span><span class="e">Talk as long as you need; the whole passage is translated when you stop. Good for noisy places.</span></span></div></div>
+      <div class="the"><span class="bt">🏢</span><div><b><span class="v">Thuật ngữ theo ngành</span><span class="e">Industry terms</span></b><span class="mt"><span class="v">Xã giao, Du lịch, Bất động sản. Từ như “sổ hồng” được dịch đúng và giải thích cho khách.</span><span class="e">Small talk, Travel, Real estate. Local terms like “sổ hồng” are translated and explained.</span></span><span class="sap"><span class="v">Sắp có: Nha khoa, Nhà hàng</span><span class="e">Coming: Dental, Restaurants</span></span></div></div>
+      <div class="the"><span class="bt">🔢</span><div><b><span class="v">Kiểm lại con số</span><span class="e">Number check</span></b><span class="mt"><span class="v">Giá tiền, diện tích, phần trăm được so ở cả hai bên. Lệch là báo đỏ ngay.</span><span class="e">Prices, areas and percentages are compared on both sides. Any mismatch is flagged in red.</span></span></div></div>
+      <div class="the"><span class="bt">🔊</span><div><b><span class="v">Đọc to bản dịch</span><span class="e">Read aloud</span></b><span class="mt"><span class="v">Mỗi câu dịch được đọc to, bấm 🔊 để nghe lại.</span><span class="e">Every translation is spoken; tap 🔊 to hear it again.</span></span></div></div>
+      <div class="the"><span class="bt">⌨️</span><div><b><span class="v">Gõ tay và sửa câu</span><span class="e">Type and edit</span></b><span class="mt"><span class="v">Chỗ ồn thì gõ. Máy nghe nhầm thì bấm “Sửa câu” rồi dịch lại.</span><span class="e">Type when it's noisy. If a sentence was misheard, tap “Edit” and translate again.</span></span></div></div>
+      <div class="the"><span class="bt">📄</span><div><b><span class="v">Biên bản cuộc nói chuyện</span><span class="e">Conversation record</span></b><span class="mt"><span class="v">Xem lại, tải về hoặc gửi email sau buổi gặp. Chỉ lưu trên máy của bạn.</span><span class="e">Review, download or email it after the meeting. Stored only on your phone.</span></span></div></div>
+      <div class="the"><span class="bt">☀️</span><div><b><span class="v">Giữ màn hình sáng</span><span class="e">Screen stays on</span></b><span class="mt"><span class="v">Màn hình không tự tắt giữa cuộc nói chuyện.</span><span class="e">The screen won't sleep in the middle of a conversation.</span></span></div></div>
     </div>
   </section>
 
-  <!-- 3 · Bebyo đứng giữa: cuộc nói chuyện mẫu mở ra -->
-  <section class="giua" data-sc-act="flow" aria-labelledby="dung-giua">
-    <div class="doi" style="align-items:center">
-      <div class="cot cot--vi sc-stack" data-sc-in data-sc-stagger="80">
-        <h2 class="lon lon--lg" id="dung-giua">Bebyo đứng giữa.</h2>
-        <p class="chu">Ai nói, Bebyo nghe. Bản dịch hiện chữ to ở nửa màn hình của người nghe và được đọc to. Người nói luôn thấy câu gốc của mình, nên nghe nhầm là sửa được ngay.</p>
-        <p class="chu">Chọn chủ đề trước khi nói, Bebyo dùng đúng thuật ngữ của ngành và giải thích thêm cho khách khi cần.</p>
+  <section aria-labelledby="bd">
+    <h2 id="bd"><span class="v">Bắt đầu trong 3 bước</span><span class="e">Start in 3 steps</span></h2>
+    <ol class="buoc">
+      <li><div><b><span class="v">Mở Bebyo trên điện thoại</span><span class="e">Open Bebyo on your phone</span></b><span><span class="v">Chrome trên Android hoặc Safari trên iPhone. Cho phép micro ở lần đầu.</span><span class="e">Chrome on Android or Safari on iPhone. Allow the microphone the first time.</span></span></div></li>
+      <li><div><b><span class="v">Chọn chủ đề và cách nghe</span><span class="e">Pick a topic and a listening mode</span></b><span><span class="v">Ví dụ: Bất động sản, tự động nghe liên tục.</span><span class="e">For example: Real estate, hands-free listening.</span></span></div></li>
+      <li><div><b><span class="v">Đặt máy giữa hai người và nói</span><span class="e">Put the phone between you and talk</span></b><span><span class="v">Nửa dưới cho bạn, nửa trên quay về phía khách.</span><span class="e">The bottom half is yours, the top half faces your guest.</span></span></div></li>
+    </ol>
+    <a class="nut" href="./"><span class="v">Mở Bebyo</span><span class="e">Open Bebyo</span></a>
+  </section>
+
+  <section id="thu" aria-labelledby="gt">
+    <div class="thu">
+      <h2 id="gt"><span class="v">Gõ thử một câu</span><span class="e">Try a sentence</span></h2>
+      <p><span class="v">Gõ tiếng Việt, Bebyo dịch sang tiếng Anh và kiểm con số.</span><span class="e">Type in English; Bebyo translates it into Vietnamese and checks the numbers.</span></p>
+      <form class="o-go" id="thu-form">
+        <label for="thu-cau" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Câu cần dịch / Sentence</label>
+        <input id="thu-cau" autocomplete="off" enterkeyhint="send" maxlength="300">
+        <button type="submit"><span class="v">Dịch</span><span class="e">Translate</span></button>
+      </form>
+      <div class="goi-y v">
+        <button type="button">Căn này giá 3 tỷ 200 triệu, đã có sổ hồng.</button>
+        <button type="button">Mời anh chị dùng trà.</button>
+        <button type="button">Quán mở cửa đến 10 giờ tối.</button>
       </div>
-      <div class="cot cot--en">
-        <div data-sc-reveal="left" data-sc-reveal-at="0.12 0.5">
-          <figure class="mau" style="margin:0">
-            <figcaption class="mau__dau"><b>Ví dụ minh họa</b><span>Chủ đề: Bất động sản</span></figcaption>
-            <div class="loi-noi">
-              <small>Bạn nói</small>
-              <p class="goc">Căn này đã có sổ hồng, diện tích thông thủy 75 mét vuông.</p>
-              <p class="dich" lang="en">This unit already has its pink book, with a net area of 75 square meters.</p>
-              <p class="giai" lang="en">pink book = ownership certificate for apartments</p>
-            </div>
-            <div class="loi-noi" lang="en">
-              <small lang="vi">Khách nói</small>
-              <p class="goc">Is it freehold?</p>
-              <p class="dich" lang="vi">Có phải sở hữu lâu dài không?</p>
-            </div>
-            <div class="loi-noi">
-              <small>Bạn nói</small>
-              <p class="goc">Dạ đúng, sở hữu lâu dài.</p>
-              <p class="dich" lang="en">Yes, it is freehold.</p>
-            </div>
-          </figure>
-        </div>
+      <div class="goi-y e">
+        <button type="button">How much is the deposit?</button>
+        <button type="button">Can I pay by card?</button>
+        <button type="button">The room is 45 square meters.</button>
       </div>
+      <div class="kq" id="thu-kq" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 4 · Kiểm con số: một dòng khớp, một dòng bị bắt lại -->
-  <section data-sc-act="pin" data-sc-span="1.8" aria-labelledby="kiem-so">
-    <div data-sc-stage class="kiem">
-      <div class="doi" data-sc-cue="0 0.96 0 0.08">
-        <div class="cot cot--vi">
-          <h2 class="lon lon--md" id="kiem-so">Sai một con số là mất cả căn nhà.</h2>
-          <p class="chu">Bebyo đọc con số ra giá trị thật ở cả hai bên rồi so với nhau. Lệch là báo đỏ trên cả hai nửa màn hình, trước khi khách kịp hiểu sai.</p>
-        </div>
-        <div class="cot cot--en" lang="en"><p class="chu" style="margin-top:0">Numbers, prices, areas and percentages are checked on every sentence.</p></div>
-      </div>
-      <div class="kiem__cap">
-        <div class="kiem__dong" data-sc-cue="0.04 0.52">
-          <div class="cot cot--vi"><p class="so">2 tỷ 5</p></div>
-          <div class="cot cot--en" lang="en"><p class="so">2.5 billion VND</p><span class="dau dau--khop" lang="vi">✓ Khớp</span></div>
-        </div>
-        <div class="kiem__dong" data-sc-cue="0.46 1 0.25 0.08">
-          <div class="cot cot--vi"><p class="so">3 tỷ</p></div>
-          <div class="cot cot--en" lang="en"><p class="so">3 million VND</p><span class="dau dau--lech" lang="vi">⚠ Kiểm lại con số: 3 tỷ</span></div>
-        </div>
-      </div>
+  <section aria-labelledby="sc">
+    <h2 id="sc"><span class="v">Sắp có</span><span class="e">Coming next</span></h2>
+    <div class="ds">
+      <div class="the"><span class="bt">📲</span><div><b><span class="v">Mỗi người một điện thoại</span><span class="e">One phone each</span></b><span class="mt"><span class="v">Khách quét mã QR là vào cùng cuộc nói chuyện.</span><span class="e">Your guest scans a QR code to join the conversation.</span></span></div></div>
+      <div class="the"><span class="bt">🗣️</span><div><b><span class="v">Dịch bằng giọng của chính bạn</span><span class="e">Your own voice</span></b><span class="mt"><span class="v">Chỉ khi bạn đồng ý cho Bebyo học giọng.</span><span class="e">Only with your consent.</span></span></div></div>
+      <div class="the"><span class="bt">🌏</span><div><b><span class="v">Thêm tiếng Hàn, Trung, Nhật</span><span class="e">Korean, Chinese, Japanese</span></b><span class="mt"><span class="v">Sau tiếng Anh.</span><span class="e">After English.</span></span></div></div>
     </div>
   </section>
 
-  <!-- 5 · Bạn được gì, khách được gì, bắt đầu thế nào, hỏi đáp -->
-  <section class="duoc" data-sc-act="flow" aria-labelledby="duoc-gi">
-    <div class="doi">
-      <div class="cot cot--vi" data-sc-in data-sc-stagger="60">
-        <h2 class="lon lon--md" id="duoc-gi">Bạn được gì</h2>
-        <ul class="ds">
-          <li><b>Hai cách nghe</b><span>Tự động nghe liên tục khi đặt máy ở giữa, hoặc bấm để nói, bấm dừng để dịch trọn đoạn dài.</span></li>
-          <li><b>Thuật ngữ theo ngành</b><span>Xã giao, Du lịch, Bất động sản. <span class="the-nho the-nho--sap" style="display:inline-block;margin:0">Sắp có: Nha khoa, Nhà hàng</span></span></li>
-          <li><b>Kiểm con số</b><span>Giá tiền, diện tích, phần trăm được so lại ở cả hai bên mỗi câu.</span></li>
-          <li><b>Gõ tay, sửa câu</b><span>Chỗ ồn thì gõ. Máy nghe nhầm thì bấm “Sửa câu” rồi dịch lại.</span></li>
-          <li><b>Biên bản cuộc nói chuyện</b><span>Xem lại, tải về hoặc gửi email sau buổi gặp. Biên bản chỉ nằm trên máy của bạn.</span></li>
-        </ul>
-      </div>
-      <div class="cot cot--en" lang="en" data-sc-in data-sc-stagger="60">
-        <h2 class="lon lon--md">What your guest gets</h2>
-        <ul class="ds">
-          <li><b>Nothing to install</b><span>Bebyo runs in the phone's browser. Your guest just talks.</span></li>
-          <li><b>Their own half of the screen</b><span>The top half turns to face them, in large English text.</span></li>
-          <li><b>Read aloud</b><span>Every translation is spoken, and can be played again.</span></li>
-          <li><b>Local terms explained</b><span>Words like “pink book” come with a short explanation.</span></li>
-          <li><b>They can type too</b><span>Noisy room? Your guest can type their question instead.</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="doi">
-      <div class="cot cot--vi" data-sc-in data-sc-stagger="60">
-        <h2 class="lon lon--md">Bắt đầu trong 3 bước</h2>
-        <ol class="buoc">
-          <li><div><b>Mở Bebyo trên điện thoại</b><span>Chrome trên Android hoặc Safari trên iPhone. Cho phép micro ở lần đầu.</span></div></li>
-          <li><div><b>Chọn chủ đề và cách nghe</b><span>Ví dụ: Bất động sản, tự động nghe liên tục.</span></div></li>
-          <li><div><b>Đặt máy giữa hai người và nói</b><span>Nửa dưới cho bạn, nửa trên quay về phía khách.</span></div></li>
-        </ol>
-      </div>
-      <div class="cot cot--en" lang="en" data-sc-in data-sc-stagger="60">
-        <h2 class="lon lon--md">Coming next</h2>
-        <ul class="ds">
-          <li><b>One phone each</b><span>Your guest scans a QR code and follows the conversation on their own phone.</span></li>
-          <li><b>Your own voice</b><span>Translations spoken in a voice that sounds like the person speaking, only with their consent.</span></li>
-          <li><b>More languages</b><span>Korean, Chinese and Japanese after English.</span></li>
-          <li><b>Plans for businesses</b><span>For real estate agencies, clinics, hotels and restaurants.</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="doi">
-      <div class="cot cot--vi" data-sc-in>
-        <h2 class="lon lon--md">Hỏi đáp</h2>
-        <div class="hoi">
-          <details><summary>Bebyo có mất phí không?</summary><p>Bebyo đang trong giai đoạn dùng thử và miễn phí. Mỗi ngày có giới hạn số câu dịch; hết lượt thì Bebyo báo rõ và hôm sau dùng tiếp. Khi có gói trả phí, trang này sẽ ghi rõ giá trước.</p></details>
-          <details><summary>Có cần cài ứng dụng không?</summary><p>Không. Mở Bebyo bằng Chrome trên Android hoặc Safari trên iPhone là dùng được.</p></details>
-          <details><summary>Bebyo có lưu giọng nói của tôi không?</summary><p>Không. Giọng nói được nhận bằng tính năng có sẵn của trình duyệt (Google hoặc Apple xử lý), câu chữ được gửi tới dịch vụ dịch MyMemory để dịch. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn.</p></details>
-          <details><summary>Dịch có chính xác tuyệt đối không?</summary><p>Không có máy dịch nào chính xác tuyệt đối. Bebyo giữ đúng thuật ngữ theo ngành, kiểm lại con số và luôn cho người nói thấy câu gốc để sửa. Với việc quan trọng như ký hợp đồng hay khám bệnh, bạn vẫn nên có phiên dịch viên.</p></details>
-          <details><summary>Máy không nghe được giọng nói thì sao?</summary><p>Bấm nút ⌨ để gõ chữ. Mọi chức năng dịch, đọc to, kiểm con số và biên bản vẫn chạy như khi nói.</p></details>
-        </div>
-      </div>
-      <div class="cot cot--en" lang="en" data-sc-in>
-        <h2 class="lon lon--md">For guests</h2>
-        <div class="hoi">
-          <details><summary>Is my voice recorded?</summary><p>No. Speech is recognised by the phone's browser and the text is translated by the MyMemory service. Bebyo keeps no recordings.</p></details>
-          <details><summary>Which languages?</summary><p>English and Vietnamese today. Korean, Chinese and Japanese are planned next.</p></details>
-          <details><summary>Can I correct a translation?</summary><p>Yes. Tap “Edit” on your sentence, fix it, and Bebyo translates it again.</p></details>
-        </div>
-      </div>
-    </div>
+  <section aria-labelledby="hd">
+    <h2 id="hd"><span class="v">Hỏi đáp</span><span class="e">Questions</span></h2>
+    <details><summary><span class="v">Bebyo có mất phí không?</span><span class="e">Does Bebyo cost anything?</span></summary><p><span class="v">Đang trong giai đoạn dùng thử và miễn phí. Khi có gói trả phí, trang này sẽ ghi rõ giá trước.</span><span class="e">It's free during the trial. If paid plans come, prices will be shown here first.</span></p></details>
+    <details><summary><span class="v">Có cần cài ứng dụng không?</span><span class="e">Do I need to install anything?</span></summary><p><span class="v">Không. Mở bằng Chrome trên Android hoặc Safari trên iPhone là dùng được.</span><span class="e">No. Open it in Chrome on Android or Safari on iPhone.</span></p></details>
+    <details><summary><span class="v">Bebyo có lưu giọng nói của tôi không?</span><span class="e">Is my voice recorded?</span></summary><p><span class="v">Không. Giọng nói được nhận bằng tính năng có sẵn của trình duyệt (Google hoặc Apple xử lý), câu chữ được gửi tới dịch vụ MyMemory để dịch. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn.</span><span class="e">No. Speech is recognised by the browser (handled by Google or Apple) and the text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone.</span></p></details>
+    <details><summary><span class="v">Dịch có chính xác tuyệt đối không?</span><span class="e">Is it always accurate?</span></summary><p><span class="v">Không máy dịch nào chính xác tuyệt đối. Bebyo giữ đúng thuật ngữ, kiểm con số và luôn cho người nói thấy câu gốc để sửa. Việc quan trọng như ký hợp đồng hay khám bệnh vẫn nên có phiên dịch viên.</span><span class="e">No machine translation is perfect. Bebyo keeps terms right, checks numbers and always shows the original so it can be fixed. For contracts or medical visits, a human interpreter is still recommended.</span></p></details>
+    <details><summary><span class="v">Máy không nghe được giọng nói thì sao?</span><span class="e">What if the phone can't hear speech?</span></summary><p><span class="v">Bấm nút ⌨ để gõ chữ. Dịch, đọc to, kiểm con số và biên bản vẫn chạy bình thường.</span><span class="e">Tap ⌨ to type. Translation, read-aloud, number check and the record all still work.</span></p></details>
   </section>
 
-  <!-- 6 · Đến lượt bạn: vạch giữa rút về mép phải, cột tiếng Việt chiếm trọn, gõ thử câu của mình -->
-  <section id="thu" data-sc-act="pin" data-sc-span="2.4" aria-labelledby="den-luot">
-    <div data-sc-stage class="ket">
-      <div class="ket__phai" lang="en" aria-hidden="true"><p class="lon lon--md">Your sentence will arrive here.</p></div>
-      <div class="ket__than">
-        <h2 class="lon lon--lg" id="den-luot" data-sc-cue="0.02">Giờ đến lượt câu của bạn.</h2>
-        <form class="thu" id="thu-form" data-sc-cue="0.02" data-sc-rise="0">
-          <label class="sc-sr-only" for="thu-cau" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Gõ một câu tiếng Việt</label>
-          <input id="thu-cau" lang="vi" placeholder="Gõ một câu tiếng Việt, ví dụ: Giá căn này 3 tỷ 200 triệu" autocomplete="off" enterkeyhint="send" maxlength="300">
-          <button class="nut" type="submit">Dịch</button>
-        </form>
-        <div class="thu-goi" data-sc-cue="0.02" data-sc-rise="0">
-          <button type="button">Mời anh chị dùng trà.</button>
-          <button type="button">Căn này giá 3 tỷ 200 triệu, đã có sổ hồng.</button>
-          <button type="button">Quán mở cửa đến 10 giờ tối.</button>
-        </div>
-        <div class="thu-kq" id="thu-kq" aria-live="polite"></div>
-        <div class="ket__cuoi" data-sc-cue="0.02" data-sc-rise="0">
-          <a class="nut" href="./">Dùng thử miễn phí</a>
-          <span class="mo__phu">Có cả giọng nói, đọc to và biên bản trong bản đầy đủ.</span>
-        </div>
-      </div>
-      <footer class="chan">
-        <span><b style="color:var(--sc-ink)">Bebyo</b> · Trợ lý phiên dịch cho người Việt · Bản dùng thử 2026</span>
-        <span>Câu bạn gõ ở đây được gửi tới dịch vụ dịch MyMemory để dịch. Bebyo không lưu.</span>
-      </footer>
-    </div>
-  </section>
-
+  <div class="cuoi">
+    <a class="nut" href="./" style="margin-top:0"><span class="v">Mở Bebyo, dùng miễn phí</span><span class="e">Open Bebyo, it's free</span></a>
+    <p class="chan"><b>Bebyo</b> · <span class="v">Trợ lý phiên dịch cho người Việt · Bản dùng thử 2026</span><span class="e">Interpreting assistant · Trial version 2026</span></p>
+  </div>
 </main>
 
-<script src="scrollcraft.js"></script>
 <script>
-/* Điện thoại: phần kết cuộn bình thường, không giữ màn hình, để ô gõ và nút không bị che. */
-if (matchMedia('(max-width: 760px)').matches) {
-  var k = document.getElementById('thu');
-  k.setAttribute('data-sc-act', 'flow'); k.removeAttribute('data-sc-span');
-  var st = k.querySelector('[data-sc-stage]'); st.removeAttribute('data-sc-stage');
-  Array.prototype.forEach.call(k.querySelectorAll('[data-sc-cue]'), function (e) { e.removeAttribute('data-sc-cue'); });
-}
-ScrollCraft.mount(document.body);
-</script>
-<script>
-/* Phần riêng của trang Bebyo (không sửa engine). */
 (function () {
   'use strict';
   var goc = document.documentElement;
-  var giam = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var dienThoai = matchMedia('(max-width: 760px)');
-  var ket = document.getElementById('thu');
-  var mo = document.querySelector('.mo');
-  var lans = Array.prototype.slice.call(document.querySelectorAll('.lan'));
-  var batDau = performance.now();
+  var o = document.getElementById('thu-cau'), kq = document.getElementById('thu-kq');
 
-  function kep(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function muot(x) { return x * x * (3 - 2 * x); }
-
-  // Mỗi câu đi qua vạch thì phần bên trái là tiếng Việt, phần bên phải là tiếng Anh, cắt đúng tại vạch.
-  function veLan(t) {
-    var w = innerWidth;
-    var vachX = w / 2;
-    var cuon = Math.min(scrollY, innerHeight * 1.2);
-    lans.forEach(function (lan, i) {
-      var cau = lan.firstElementChild, vi = cau.children[0], en = cau.children[1];
-      var cw = Math.max(vi.offsetWidth, en.offsetWidth);
-      var huong = +lan.dataset.huong;
-      var quang = w + cw;                       // quãng đường một vòng
-      var x;
-      if (giam) x = vachX - cw * (0.35 + 0.15 * i);      // đứng yên, vắt qua vạch
-      else {
-        var d = (t * (26 + i * 7) / 1000 + cuon * (0.55 + i * 0.12) + i * quang / 3) % quang;
-        x = huong > 0 ? d - cw : w - d;
-      }
-      cau.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
-      // Hướng Việt sang Anh: trái là tiếng Việt. Hướng Anh sang Việt: phải là tiếng Anh vẫn đúng vì câu gốc ở bên khách.
-      var cat = kep((vachX - x) / cw);           // phần câu nằm bên trái vạch
-      var p = (cat * 100).toFixed(2);
-      vi.style.clipPath = 'inset(0 ' + (100 - p) + '% 0 0)';
-      en.style.clipPath = 'inset(0 0 0 ' + p + '%)';
-    });
+  /* Đổi ngôn ngữ */
+  function datNg(ng) {
+    goc.setAttribute('data-ng', ng); goc.lang = ng;
+    try { localStorage.setItem('bebyo-ngon-ngu', ng); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('.doi-ng button'), function (b) { b.setAttribute('aria-pressed', b.dataset.ng === ng ? 'true' : 'false'); });
+    o.lang = ng;
+    o.placeholder = ng === 'vi' ? 'Ví dụ: Giá căn này 3 tỷ 200 triệu' : 'e.g. How much is the deposit?';
+    kq.innerHTML = '';
+    document.title = ng === 'vi' ? 'Bebyo · Trợ lý phiên dịch cho người Việt' : 'Bebyo · Vietnamese English interpreting assistant';
   }
+  Array.prototype.forEach.call(document.querySelectorAll('.doi-ng button'), function (b) {
+    b.addEventListener('click', function () { datNg(b.dataset.ng); });
+  });
+  datNg(goc.getAttribute('data-ng') || 'vi');
 
-  function khung(t) {
-    // Tiến độ đọc trang: vạch giữa được tô dần.
-    var h = document.documentElement.scrollHeight - innerHeight;
-    goc.style.setProperty('--tien', h > 0 ? (scrollY / h).toFixed(4) : 0);
-    // Phần kết: vạch chạy về mép phải, cột tiếng Việt chiếm trọn.
-    var p = parseFloat(ket.style.getPropertyValue('--sc-p')) || 0;
-    var k = dienThoai.matches ? 0 : muot(kep((p - 0.04) / 0.34));
-    goc.style.setProperty('--vach', (50 + 50 * k).toFixed(3) + '%');
-    goc.style.setProperty('--phai', (1 - kep(k * 1.6)).toFixed(3));
-    // Làn chữ chỉ vẽ khi phần mở đầu còn trên màn hình.
-    if (mo.getBoundingClientRect().bottom > 0) veLan(giam ? 0 : t - batDau);
-    requestAnimationFrame(khung);
-  }
-  requestAnimationFrame(khung);
-
-  /* ===== Gõ thử: dịch thật bằng cùng dịch vụ với ứng dụng ===== */
+  /* Kiểm con số: giống agent trong ứng dụng */
   var NHAN = { 'tỷ': 1e9, 'tỉ': 1e9, 'billion': 1e9, 'bn': 1e9, 'triệu': 1e6, 'million': 1e6, 'nghìn': 1e3, 'ngàn': 1e3, 'thousand': 1e3 };
   var DV = 'tỷ|tỉ|triệu|nghìn|ngàn|billion|bn|million|thousand';
   var SAU_DV = '(?!\\d)(?!\\s*(?:' + DV + '|%|m2|m²|mét|năm|tháng|ngày|phòng|căn|tầng|người|lần|giờ|phút))';
@@ -491,39 +257,42 @@ ScrollCraft.mount(document.body);
   }
   function hienSo(n) { return (n >= 1e9 ? (n / 1e9) + ' tỷ' : n >= 1e6 ? (n / 1e6) + ' triệu' : String(n)).replace('.', ','); }
 
-  function dich(cau) {
-    var co = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(cau) + '&langpair=vi|en';
+  /* Dịch: cùng dịch vụ với ứng dụng */
+  function dich(cau, cap) {
+    var co = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(cau) + '&langpair=' + cap;
     function goi(them) {
       return fetch(co + them).then(function (r) { return r.json(); }).then(function (j) {
-        var kq = j && j.responseData ? j.responseData.translatedText : '';
-        if (j && j.quotaFinished || /MYMEMORY WARNING/i.test(kq || '')) throw new Error('het-luot');
-        if (!kq) throw new Error('trong');
-        var t = document.createElement('textarea'); t.innerHTML = kq; return t.value;
+        var t = j && j.responseData ? j.responseData.translatedText : '';
+        if (j && j.quotaFinished || /MYMEMORY WARNING/i.test(t || '')) throw new Error('het-luot');
+        if (!t) throw new Error('trong');
+        var x = document.createElement('textarea'); x.innerHTML = t; return x.value;
       });
     }
     return goi('&mt=1&onlyprivate=1').catch(function (e) { if (e.message === 'het-luot') throw e; return goi(''); });
   }
-
-  var form = document.getElementById('thu-form'), o = document.getElementById('thu-cau'), kq = document.getElementById('thu-kq');
-  function viet(html) { kq.innerHTML = html; }
   function thoat(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
   function chay(cau) {
     cau = cau.trim();
     if (!cau) { o.focus(); return; }
-    viet('<p class="ghi">Đang dịch…</p>');
-    dich(cau).then(function (en) {
-      var soEn = giaTri(en);
-      var lech = giaTri(cau).filter(function (n) { return !soEn.some(function (x) { return Math.abs(x - n) <= Math.abs(n) * 1e-9; }); });
-      var dau = giaTri(cau).length
-        ? (lech.length ? '<span class="dau dau--lech">⚠ Kiểm lại con số: ' + thoat(lech.map(hienSo).join(', ')) + '</span>' : '<span class="dau dau--khop">✓ Con số khớp</span>')
-        : '';
-      viet('<p class="dich" lang="en">' + thoat(en) + '</p>' + dau + '<p class="ghi">Bản đầy đủ còn nghe giọng nói, đọc to và giữ thuật ngữ theo ngành.</p>');
+    var vi = goc.getAttribute('data-ng') === 'vi';
+    kq.innerHTML = '<p class="ghi">' + (vi ? 'Đang dịch…' : 'Translating…') + '</p>';
+    dich(cau, vi ? 'vi|en' : 'en|vi').then(function (ra) {
+      var so1 = giaTri(cau), so2 = giaTri(ra);
+      var lech = so1.filter(function (n) { return !so2.some(function (x) { return Math.abs(x - n) <= Math.abs(n) * 1e-9; }); });
+      var dau = so1.length ? (lech.length
+        ? '<span class="dau-so lech">⚠ ' + (vi ? 'Kiểm lại con số: ' : 'Check the number: ') + thoat(lech.map(hienSo).join(', ')) + '</span>'
+        : '<span class="dau-so khop">✓ ' + (vi ? 'Con số khớp' : 'Numbers match') + '</span>') : '';
+      kq.innerHTML = '<p class="dich" lang="' + (vi ? 'en' : 'vi') + '">' + thoat(ra) + '</p>' + dau +
+        '<p class="ghi">' + (vi ? 'Trong ứng dụng còn có nghe giọng nói, đọc to và thuật ngữ theo ngành.' : 'The app adds speech, read-aloud and industry terms.') + '</p>';
     }).catch(function (e) {
-      viet('<p class="ghi">' + (e.message === 'het-luot' ? 'Hôm nay đã hết lượt dịch miễn phí, ngày mai thử lại nhé.' : 'Chưa dịch được, kiểm tra mạng rồi bấm Dịch lần nữa.') + '</p>');
+      kq.innerHTML = '<p class="ghi">' + (e.message === 'het-luot'
+        ? (vi ? 'Hôm nay đã hết lượt dịch miễn phí, ngày mai thử lại nhé.' : 'Today\'s free translations are used up. Please try again tomorrow.')
+        : (vi ? 'Chưa dịch được, kiểm tra mạng rồi bấm Dịch lần nữa.' : 'Could not translate. Check your connection and try again.')) + '</p>';
     });
   }
-  form.addEventListener('submit', function (e) { e.preventDefault(); chay(o.value); });
-  Array.prototype.forEach.call(document.querySelectorAll('.thu-goi button'), function (b) {
+  document.getElementById('thu-form').addEventListener('submit', function (e) { e.preventDefault(); chay(o.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('.goi-y button'), function (b) {
     b.addEventListener('click', function () { o.value = b.textContent; chay(b.textContent); });
   });
 })();
