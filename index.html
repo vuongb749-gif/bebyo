@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
 <title>Bebyo – Trợ lý giao tiếp</title>
+<script>
+  (function () { var ng = 'vi'; try { ng = localStorage.getItem('bebyo-ngon-ngu') || (/^vi/i.test(navigator.language || 'vi') ? 'vi' : 'en'); } catch (e) {} document.documentElement.setAttribute('data-ng', ng); })();
+</script>
 <style>
   :root {
     --bg: #ffffff; --bg2: #f5f5f3; --line: #e6e6e1; --ink: #141414; --ink2: #5f5f5a;
@@ -16,6 +19,11 @@
   body { background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   .an { display: none !important; }
+  html[data-ng="vi"] #trang-chu .e, html[data-ng="en"] #trang-chu .v { display: none !important; }
+  .dau-trang { display: flex; align-items: center; gap: 10px; }
+  .doi-ng { margin-left: auto; display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .doi-ng button { border: 0; background: transparent; border-radius: 999px; min-width: 48px; min-height: 38px; font-size: 14px; font-weight: 700; color: var(--ink2); }
+  .doi-ng button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
   /* ===== Màn hình chính ===== */
   #trang-chu { max-width: 520px; margin: 0 auto; padding: 28px 16px 40px; }
@@ -33,6 +41,7 @@
   .the span { color: var(--ink2); font-size: 14px; }
   .the .so { font-size: 26px; width: 40px; text-align: center; flex: none; }
   .the .sap { color: var(--do); font-size: 13px; font-weight: 600; }
+  .the b span, .the span span { color: inherit; font-size: inherit; }
   .bat-dau { width: 100%; margin-top: 26px; background: var(--vang); border: 0; border-radius: 16px; padding: 18px; font-size: 18px; font-weight: 700; }
   .ghi-chu { color: var(--ink2); font-size: 13px; margin-top: 18px; }
   .canh-bao { background: #fff4f2; color: var(--do); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 16px; }
@@ -93,41 +102,47 @@
 
 <!-- ===== Màn hình chính ===== -->
 <main id="trang-chu">
-  <div class="logo"><i>B</i>Bebyo</div>
-  <p class="gioi-thieu">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</p>
+  <div class="dau-trang">
+    <div class="logo"><i>B</i>Bebyo</div>
+    <div class="doi-ng" role="group" aria-label="Ngôn ngữ / Language">
+      <button type="button" data-ng="vi" aria-pressed="true">VI</button>
+      <button type="button" data-ng="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <p class="gioi-thieu"><span class="v">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</span><span class="e">A conversation assistant for Vietnamese and English speakers. One person speaks Vietnamese, the other hears English, and back again.</span></p>
 
-  <h2>1. Bạn đang nói chuyện về</h2>
+  <h2>1. <span class="v">Bạn đang nói chuyện về</span><span class="e">What are you talking about?</span></h2>
   <div class="chips" id="chon-nganh"></div>
 
-  <h2>2. Cách dùng</h2>
+  <h2>2. <span class="v">Cách dùng</span><span class="e">How to use</span></h2>
   <div class="che-do">
     <button class="the" data-che-do="chung" aria-pressed="true">
       <span class="so">📱</span>
-      <span><b>Dùng chung một điện thoại</b><span>Đặt điện thoại giữa hai người. Nửa trên cho khách, nửa dưới cho bạn.</span></span>
+      <span><b><span class="v">Dùng chung một điện thoại</span><span class="e">Share one phone</span></b><span><span class="v">Đặt điện thoại giữa hai người. Nửa trên cho khách, nửa dưới cho bạn.</span><span class="e">Put the phone between you. The top half is for the English speaker, the bottom half for the Vietnamese speaker.</span></span></span>
     </button>
     <button class="the" data-che-do="rieng" aria-pressed="false">
       <span class="so">📲</span>
-      <span><b>Mỗi người một điện thoại</b><span>Khách quét mã QR là vào cùng cuộc nói chuyện.</span><br><span class="sap">Sắp có</span></span>
+      <span><b><span class="v">Mỗi người một điện thoại</span><span class="e">One phone each</span></b><span><span class="v">Khách quét mã QR là vào cùng cuộc nói chuyện.</span><span class="e">Scan a QR code to join the same conversation.</span></span><br><span class="sap"><span class="v">Sắp có</span><span class="e">Coming soon</span></span></span>
     </button>
   </div>
 
-  <h2>3. Cách nghe</h2>
+  <h2>3. <span class="v">Cách nghe</span><span class="e">Listening mode</span></h2>
   <div class="che-do">
     <button class="the" data-cach-nghe="tu-dong" aria-pressed="true">
       <span class="so">🔄</span>
-      <span><b>Tự động nghe liên tục</b><span>Không cần bấm. Đặt điện thoại ở giữa, ai nói máy cũng tự nghe, dịch và đọc cho người kia.</span></span>
+      <span><b><span class="v">Tự động nghe liên tục</span><span class="e">Hands-free listening</span></b><span><span class="v">Không cần bấm. Đặt điện thoại ở giữa, ai nói máy cũng tự nghe, dịch và đọc cho người kia.</span><span class="e">No tapping. Whoever speaks, Bebyo listens, translates and reads it aloud for the other person.</span></span></span>
     </button>
     <button class="the" data-cach-nghe="bam" aria-pressed="false">
       <span class="so">👆</span>
-      <span><b>Bấm để nói, bấm để dừng</b><span>Nói bao lâu cũng được, bấm dừng thì máy dịch trọn đoạn. Hợp với chỗ ồn hoặc câu dài, cần chính xác.</span></span>
+      <span><b><span class="v">Bấm để nói, bấm để dừng</span><span class="e">Tap to talk, tap to stop</span></b><span><span class="v">Nói bao lâu cũng được, bấm dừng thì máy dịch trọn đoạn. Hợp với chỗ ồn hoặc câu dài, cần chính xác.</span><span class="e">Talk as long as you need; the whole passage is translated when you tap stop. Good for noisy places or long, precise sentences.</span></span></span>
     </button>
   </div>
 
-  <button class="bat-dau" id="nut-bat-dau">Bắt đầu nói chuyện</button>
+  <button class="bat-dau" id="nut-bat-dau"><span class="v">Bắt đầu nói chuyện</span><span class="e">Start conversation</span></button>
   <div class="canh-bao an" id="khong-ho-tro"></div>
-  <button class="nut-phu an" id="nut-bb-cu">Xem biên bản cuộc nói chuyện gần nhất</button>
+  <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 
-  <p class="ghi-chu">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></p>
+  <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. <a href="gioi-thieu.html">Learn more about Bebyo</a></span></p>
 </main>
 
 <!-- ===== Màn hình nói chuyện ===== -->

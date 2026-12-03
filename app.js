@@ -22,10 +22,22 @@
   }
 
   /* ===== Màn hình chính ===== */
+  // Nút VI/EN: đổi chữ trên màn hình chính, nhớ chung với trang giới thiệu (bebyo-ngon-ngu).
+  function datNgonNgu(ng) {
+    document.documentElement.setAttribute('data-ng', ng);
+    try { localStorage.setItem('bebyo-ngon-ngu', ng); } catch (e) {}
+    document.querySelectorAll('.doi-ng button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ng === ng)); });
+  }
+  document.querySelectorAll('.doi-ng button').forEach(function (b) { b.onclick = function () { datNgonNgu(b.dataset.ng); }; });
+  datNgonNgu(document.documentElement.getAttribute('data-ng') === 'en' ? 'en' : 'vi');
+
   var hopNganh = $('chon-nganh');
   Object.keys(NGANH).forEach(function (k) {
     var b = document.createElement('button');
-    b.className = 'chip'; b.textContent = NGANH[k].vi; b.dataset.k = k;
+    b.className = 'chip'; b.dataset.k = k;
+    var cv = document.createElement('span'); cv.className = 'v'; cv.textContent = NGANH[k].vi;
+    var ce = document.createElement('span'); ce.className = 'e'; ce.textContent = NGANH[k].en || NGANH[k].vi;
+    b.appendChild(cv); b.appendChild(ce);
     b.setAttribute('aria-pressed', String(k === trangThai.nganh));
     b.onclick = function () {
       trangThai.nganh = k; ghi('bebyo-nganh', k);
@@ -57,7 +69,7 @@
   $('nut-bat-dau').onclick = function () {
     var cb = $('khong-ho-tro');
     if (trangThai.cheDo === 'rieng') {
-      cb.textContent = 'Chế độ "Mỗi người một điện thoại" đang được làm. Bản thử này dùng chế độ chung một điện thoại.';
+      cb.innerHTML = '<span class="v">Chế độ "Mỗi người một điện thoại" đang được làm. Bản thử này dùng chế độ chung một điện thoại.</span><span class="e">"One phone each" is still being built. This trial uses one shared phone.</span>';
       cb.classList.remove('an'); return;
     }
     cb.classList.add('an');
