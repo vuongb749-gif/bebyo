@@ -38,3 +38,10 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Câu nói nhanh (`💬`): mỗi ngành trong `thuat-ngu.js` có `cau: [[tiếng Việt, tiếng Anh], ...]` đã dịch sẵn; bấm là hiện cho khách và đọc to, không cần mạng (`noiSan` trong app.js). Ngành khác Xã giao thì kèm cả câu Xã giao. Chỉ thêm câu đã dịch kỹ, không ghi số liệu hay pháp lý chưa chắc.
 - Phóng to (`⛶`): bản dịch hiện cả màn hình, quay về phía người nghe (`phongTo`).
 - Đọc chậm (`🐢`, lưu `bebyo-cham`, tốc độ x0,72) và Chép bản dịch (`📋`).
+
+## Tự động hoàn toàn và chuyển động (03/12/2026)
+- Chế độ tự động: bấm "Bắt đầu" là nghe ngay. Người nói ngừng khoảng 1,5 giây thì tự chốt câu (`chot` trong `moBo`), dịch và đọc bằng ngôn ngữ kia. Im lặng 6 giây (`choIm`) hoặc trình duyệt báo `no-speech` thì chuyển sang nghe ngôn ngữ bên kia, nên ai nói trước cũng được nghe và một người nói nhiều câu liền vẫn được. Có bản dịch thì rung nhẹ (Android).
+- Giới hạn của bản miễn phí: trình duyệt chỉ nghe một ngôn ngữ mỗi lần, không tự nhận ra ai đang nói. Muốn tự nhận ngôn ngữ và phân biệt từng người (kể cả cùng ngôn ngữ) cần dịch vụ nhận giọng nói AI trả phí qua một máy chủ nhỏ (chủ dự án chưa quyết).
+- Chuyển động: nửa màn hình đang tới lượt sáng vàng nhạt có vạch vàng; nút micro có sóng âm nhảy theo lời nói, vệt quét khi đang dịch, loa đập khi đang đọc; câu mới trượt lên; con trỏ nhấp nháy sau chữ đang nghe. Màn hình chính hiện dần, họa tiết xoay chậm, nút Bắt đầu dính sát ngón cái. Chạy cả khi máy tắt hiệu ứng (như Bydeso).
+- Thanh giữa: một dòng, kéo ngang để xem hết nút, "Kết thúc" luôn ở bên phải.
+- Kiểm thử tự động có micro giả trong `cong-cu/bebyo.mjs` (khách nói trước, rồi một người nói hai câu liền).

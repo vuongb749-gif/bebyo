@@ -36,7 +36,7 @@
   .doi-ng button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
   /* ===== Màn hình chính ===== */
-  #trang-chu { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; position: relative; overflow: hidden; }
+  #trang-chu { max-width: 520px; margin: 0 auto; padding: 20px 16px 28px; position: relative; overflow-x: clip; }
   #trang-chu > * { position: relative; z-index: 1; }
   #trang-chu > .nen-song { position: absolute; z-index: 0; }
   .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 28px; letter-spacing: -.5px; }
@@ -108,6 +108,54 @@
   #nut-cham[aria-pressed="false"] { text-decoration: none; color: var(--ink); }
   #nut-cham[aria-pressed="true"] { background: var(--vang); border-color: var(--vang); }
 
+  /* ===== Chuyển động: cho biết máy đang làm gì, không cần đọc chữ ===== */
+  .thanh { flex-wrap: nowrap; gap: 8px; padding: 6px 8px; background: var(--bg); }
+  .thanh .cuon { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 18px; }
+  .thanh .cuon::-webkit-scrollbar { display: none; }
+  .thanh .ket-thuc { margin-left: 0; flex: none; }
+  .thanh .nganh { background: var(--vang); border-radius: 999px; padding: 6px 10px; }
+
+  .nua { transition: background-color .35s ease, box-shadow .35s ease; }
+  .nua.duoi.luot { background: #fffcef; box-shadow: inset 0 3px 0 var(--vang); }
+  .nua.tren.luot { background: #fbf6e2; box-shadow: inset 0 3px 0 var(--vang); }
+
+  .tin { animation: hien .42s cubic-bezier(.2,.8,.2,1) both; }
+  .tin.cua-ban:last-child { animation: hien-to .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes hien { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes hien-to { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .dang-nghe:not(:empty)::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -2px; background: var(--xanh); animation: nhay 1s steps(2) infinite; }
+  @keyframes nhay { 50% { opacity: 0; } }
+
+  .mic { position: relative; overflow: hidden; transition: background-color .3s ease, transform .15s ease; }
+  .mic:active { transform: scale(.98); }
+  .mic .song { display: inline-flex; align-items: center; gap: 3px; height: 26px; }
+  .mic .song b { width: 4px; height: 8px; border-radius: 2px; background: #fff; animation: song 1s ease-in-out infinite; }
+  .mic .song b:nth-child(2) { animation-delay: .12s; } .mic .song b:nth-child(3) { animation-delay: .24s; }
+  .mic .song b:nth-child(4) { animation-delay: .36s; } .mic .song b:nth-child(5) { animation-delay: .48s; }
+  .mic.co-tieng .song b { animation-duration: .45s; }
+  @keyframes song { 0%, 100% { height: 6px; } 50% { height: 24px; } }
+  .mic.dich { background: #2b2b28; }
+  .mic.dich::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(253,228,127,.45) 50%, transparent 70%); animation: quet 1.2s linear infinite; }
+  @keyframes quet { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  .mic.doc { background: var(--ngoc); }
+  .mic.doc svg { animation: dap-loa .9s ease-in-out infinite; }
+  @keyframes dap-loa { 50% { transform: scale(1.18); } }
+
+  /* Màn hình chính: hiện dần, bấm có phản hồi, nút Bắt đầu nằm sát ngón cái */
+  #trang-chu > * { animation: hien .5s cubic-bezier(.2,.8,.2,1) both; }
+  #trang-chu > *:nth-child(3) { animation-delay: .05s; } #trang-chu > *:nth-child(4) { animation-delay: .1s; }
+  #trang-chu > *:nth-child(5) { animation-delay: .14s; } #trang-chu > *:nth-child(6) { animation-delay: .18s; }
+  #trang-chu > *:nth-child(n+7) { animation-delay: .22s; }
+  #trang-chu > .nen-song { animation: xoay-cham 60s linear infinite; }
+  @keyframes xoay-cham { to { transform: rotate(360deg); } }
+  .the, .chip { transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
+  .the:active, .chip:active { transform: scale(.98); }
+  .bat-dau { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; transition: transform .15s ease; }
+  .bat-dau:active { transform: scale(.98); }
+  .bat-dau .song { display: inline-flex; align-items: center; gap: 3px; height: 22px; }
+  .bat-dau .song b { width: 4px; height: 8px; border-radius: 2px; background: var(--ink); animation: song 1.4s ease-in-out infinite; }
+  .bat-dau .song b:nth-child(2) { animation-delay: .15s; } .bat-dau .song b:nth-child(3) { animation-delay: .3s; } .bat-dau .song b:nth-child(4) { animation-delay: .45s; }
+
   /* ===== Biên bản ===== */
   #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
   .hop { background: var(--bg); width: 100%; max-width: 560px; max-height: 88dvh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
@@ -166,7 +214,7 @@
     </button>
   </div>
 
-  <button class="bat-dau" id="nut-bat-dau"><span class="v">Bắt đầu nói chuyện</span><span class="e">Start conversation</span></button>
+  <button class="bat-dau" id="nut-bat-dau"><i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span class="v">Bắt đầu nói chuyện</span><span class="e">Start conversation</span></button>
   <div class="canh-bao an" id="khong-ho-tro"></div>
   <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 
@@ -182,13 +230,15 @@
     <div class="hang"><button class="mic" id="mic-en" type="button"></button><button class="go" id="go-en" type="button" aria-label="Type">⌨</button></div>
   </div>
   <div class="thanh">
-    <span class="nganh" id="ten-nganh"></span>
-    <button id="nut-bien-ban" aria-label="Biên bản">📄</button>
-    <button id="nut-cach-nghe">🎙 Tự động</button>
-    <button id="nut-cau-nhanh">💬 Câu nhanh</button>
-    <button id="nut-doc" aria-pressed="true">🔊 Tự đọc</button>
-    <button id="nut-cham" aria-pressed="false" aria-label="Đọc chậm">🐢 Chậm</button>
-    <button id="nut-xoay" aria-label="Xoay nửa trên">⟳</button>
+    <div class="cuon">
+      <span class="nganh" id="ten-nganh"></span>
+      <button id="nut-cau-nhanh">💬 Câu nhanh</button>
+      <button id="nut-cach-nghe">🎙 Tự động</button>
+      <button id="nut-doc" aria-pressed="true">🔊 Tự đọc</button>
+      <button id="nut-cham" aria-pressed="false">🐢 Đọc chậm</button>
+      <button id="nut-bien-ban">📄 Biên bản</button>
+      <button id="nut-xoay" aria-label="Xoay nửa trên">⟳ Xoay</button>
+    </div>
     <button class="ket-thuc" id="nut-ket-thuc">Kết thúc</button>
   </div>
   <div class="nua duoi" lang="vi">
