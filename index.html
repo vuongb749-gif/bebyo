@@ -9,6 +9,9 @@
 <script>
   (function () { var ng = 'vi'; try { ng = localStorage.getItem('bebyo-ngon-ngu') || (/^vi/i.test(navigator.language || 'vi') ? 'vi' : 'en'); } catch (e) {} document.documentElement.setAttribute('data-ng', ng); })();
 </script>
+<link rel="preload" href="phong-chu/bvp-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="phong-chu/bvp-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="phong-chu/be-vietnam-pro.css">
 <style>
   :root {
     --bg: #ffffff; --bg2: #f5f5f3; --line: #e6e6e1; --ink: #141414; --ink2: #5f5f5a;
@@ -16,9 +19,16 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  body { background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   .an { display: none !important; }
+  /* ===== Kiểu chung với Bydeso: Be Vietnam Pro lưu tại chỗ, nền trắng sáng có họa tiết sóng âm mờ ===== */
+  body { font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background-color: #fff; }
+  .nen-song { position: absolute; left: 50%; top: -120px; width: 640px; height: 640px; margin-left: -320px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-300 -300 600 600'%3E%3Cg fill='none' stroke='%23b8860b' stroke-opacity='.16'%3E%3Ccircle r='60' stroke-width='2'/%3E%3Ccircle r='100' stroke-width='1.5' stroke-dasharray='2 7'/%3E%3Ccircle r='140'/%3E%3Ccircle r='180' stroke-dasharray='14 6 2 6'/%3E%3Ccircle r='220'/%3E%3Ccircle r='260' stroke-dasharray='1 9'/%3E%3Ccircle r='292'/%3E%3C/g%3E%3Cg fill='%23b8860b' fill-opacity='.14'%3E%3Crect x='-36' y='-14' width='8' height='28' rx='4'/%3E%3Crect x='-20' y='-30' width='8' height='60' rx='4'/%3E%3Crect x='-4' y='-22' width='8' height='44' rx='4'/%3E%3Crect x='12' y='-34' width='8' height='68' rx='4'/%3E%3Crect x='28' y='-12' width='8' height='24' rx='4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; z-index: 0; }
+  mark.bebyo { background: var(--vang); color: var(--ink); padding: 0 .18em; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .tieu-de { font-size: 26px; line-height: 1.25; letter-spacing: -.5px; font-weight: 800; margin: 18px 0 0; }
+  h1 .vang { color: #8a6100; }
+
   html[data-ng="vi"] #trang-chu .e, html[data-ng="en"] #trang-chu .v { display: none !important; }
   .dau-trang { display: flex; align-items: center; gap: 10px; }
   .doi-ng { margin-left: auto; display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
@@ -26,23 +36,25 @@
   .doi-ng button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
   /* ===== Màn hình chính ===== */
-  #trang-chu { max-width: 520px; margin: 0 auto; padding: 28px 16px 40px; }
+  #trang-chu { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; position: relative; overflow: hidden; }
+  #trang-chu > * { position: relative; z-index: 1; }
+  #trang-chu > .nen-song { position: absolute; z-index: 0; }
   .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 28px; letter-spacing: -.5px; }
-  .logo i { width: 40px; height: 40px; border-radius: 12px; background: var(--vang); display: grid; place-items: center; font-style: normal; font-size: 22px; }
+  .logo i { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 2px 8px -2px rgba(184,134,11,.45); background: var(--vang); display: grid; place-items: center; font-style: normal; font-size: 22px; }
   .gioi-thieu { color: var(--ink2); margin: 8px 0 24px; }
   h2 { font-size: 15px; margin: 22px 0 10px; color: var(--ink2); font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 10px 16px; min-height: 44px; }
   .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
   .che-do { display: grid; gap: 10px; }
-  .the { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 16px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+  .the { text-align: left; border: 1.5px solid var(--line); background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(20,20,20,.04); border-radius: 16px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
   .the[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
   .the b { display: block; }
   .the span { color: var(--ink2); font-size: 14px; }
   .the .so { font-size: 26px; width: 40px; text-align: center; flex: none; }
   .the .sap { color: var(--do); font-size: 13px; font-weight: 600; }
   .the b span, .the span span { color: inherit; font-size: inherit; }
-  .bat-dau { width: 100%; margin-top: 26px; background: var(--vang); border: 0; border-radius: 16px; padding: 18px; font-size: 18px; font-weight: 700; }
+  .bat-dau { width: 100%; margin-top: 26px; background: var(--vang); border: 0; border-radius: 16px; box-shadow: 0 8px 20px -10px rgba(150,110,0,.6); padding: 18px; font-size: 18px; font-weight: 700; }
   .ghi-chu { color: var(--ink2); font-size: 13px; margin-top: 18px; }
   .canh-bao { background: #fff4f2; color: var(--do); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 16px; }
 
@@ -102,6 +114,7 @@
 
 <!-- ===== Màn hình chính ===== -->
 <main id="trang-chu">
+  <div class="nen-song" aria-hidden="true"></div>
   <div class="dau-trang">
     <div class="logo"><i>B</i>Bebyo</div>
     <div class="doi-ng" role="group" aria-label="Ngôn ngữ / Language">
@@ -109,6 +122,7 @@
       <button type="button" data-ng="en" aria-pressed="false">EN</button>
     </div>
   </div>
+  <h1 class="tieu-de"><span class="v"><mark class="bebyo">Bebyo</mark> phiên dịch <span class="vang">Việt ⇄ Anh</span> ngay trên điện thoại</span><span class="e"><mark class="bebyo">Bebyo</mark> translates <span class="vang">Vietnamese ⇄ English</span> right on your phone</span></h1>
   <p class="gioi-thieu"><span class="v">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</span><span class="e">A conversation assistant for Vietnamese and English speakers. One person speaks Vietnamese, the other hears English, and back again.</span></p>
 
   <h2>1. <span class="v">Bạn đang nói chuyện về</span><span class="e">What are you talking about?</span></h2>

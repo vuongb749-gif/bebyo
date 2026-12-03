@@ -24,3 +24,12 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - `thuat-ngu.js`: kho thuật ngữ theo ngành (`window.BEBYO_NGANH`). Thuật ngữ được thay trước khi dịch rồi kiểm lại sau khi dịch.
 - Kiểm thử không cần micro: `window.__bebyo.batDau()` rồi `window.__bebyo.thu('vi', 'câu')`.
 - Chưa có: chế độ mỗi người một điện thoại (cần máy chủ), nhận giọng từng người, dịch bằng giọng của chính mình, dịch AI chất lượng cao (cần tài khoản trả phí của chủ dự án).
+
+## Một lệnh làm hết (từ 03/12/2026)
+- Trong Claude: gõ `/bebyo <việc cần làm>` (skill ở `C:\Users\Admin\.claude\skills\bebyo\SKILL.md`).
+- Trên máy: `node C:\Projects\bebyo-ghi-chu\cong-cu\bebyo.mjs "lời nhắn"` hoặc bấm đúp `C:\Projects\bebyo-ghi-chu\DAY-LEN-BEBYO.cmd`. Lệnh tự chặn file riêng tư (số điện thoại, khóa bí mật, sổ khách), thử trên khuôn điện thoại (phông chữ, VI/EN, kiểm con số, vào màn hình nói chuyện, dịch thật, trang giới thiệu, lỗi trong trang), đạt hết mới commit, đẩy lên main, chờ trang lên mạng rồi in link. `... bebyo.mjs kiem-tra` chỉ kiểm tra.
+- Sổ khách hàng: `C:\Projects\bebyo-ghi-chu\khach-hang\KHACH-HANG.md`, không bao giờ vào repo.
+
+## Giao diện (giống Bydeso)
+- Phông Be Vietnam Pro lưu tại chỗ trong `phong-chu/` (giấy phép SIL OFL), không gọi Google Fonts, nên chữ hiện ổn định cả khi mạng chậm.
+- Nền trắng sáng, họa tiết sóng âm vàng mờ `.nen-song` phía trên, chữ "Bebyo" nền vàng (`mark.bebyo`), chữ nhấn vàng đậm `#8a6100`, nút vàng `#fde47f` chữ đen có bóng nhẹ. Luôn giữ nền sáng kể cả khi trình duyệt bật chế độ tối (`color-scheme: only light`).
