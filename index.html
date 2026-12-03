@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="bieu-tuong-192.png">
+<link rel="apple-touch-icon" href="bieu-tuong-192.png">
 <meta name="color-scheme" content="only light">
 <title>Bebyo – Trợ lý giao tiếp</title>
 <script>
@@ -208,6 +211,11 @@
   .tn-ng button { min-width: 46px; min-height: 27px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 0 8px; }
   .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .nhan-nua { display: none; }
+  .tin.cua-ban.phu-de { opacity: .72; animation: none; }
+  .phu-de .pd-dich { display: block; }
+  .phu-de .pd-goc { display: block; font-size: 13px; font-weight: 400; font-style: italic; color: var(--ink2); margin-top: 2px; }
+  .phu-de .pd-goc:empty { display: none; }
+  .bb-so { font-weight: 700; color: var(--ngoc); }
   .mo-trinh-duyet { display: grid; gap: 6px; background: #fff4f2; border: 1px solid #f3c9bf; color: var(--ink); border-radius: 16px; padding: 14px 16px; margin: 8px 0 4px; font-size: 14px; }
   .mo-trinh-duyet b { color: var(--do); font-size: 15px; }
   .mo-trinh-duyet button { justify-self: start; min-height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; padding: 0 16px; font-weight: 700; }
@@ -340,7 +348,7 @@
   <div class="canh-bao an" id="khong-ho-tro"></div>
   <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 
-  <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. Khi bật AI trên máy, âm thanh chỉ được xử lý ngay trên máy và xóa khi tắt trang. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. With on-device AI, audio is processed only on this device and cleared when you close the page. <a href="gioi-thieu.html">Learn more about Bebyo</a></span></p>
+  <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. Khi bật AI trên máy, âm thanh chỉ được xử lý ngay trên máy và xóa khi tắt trang. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a> · <a href="chinh-sach.html">Quyền riêng tư</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. With on-device AI, audio is processed only on this device and cleared when you close the page. <a href="gioi-thieu.html">Learn more about Bebyo</a> · <a href="chinh-sach.html">Privacy</a></span></p>
   </div>
 </main>
 

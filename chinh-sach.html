@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="only light">
+<title>Bebyo – Quyền riêng tư</title>
+<link rel="icon" href="bieu-tuong-192.png">
+<script>
+  (function () { var ng = 'vi'; try { ng = localStorage.getItem('bebyo-ngon-ngu') || (/^vi/i.test(navigator.language || 'vi') ? 'vi' : 'en'); } catch (e) {} document.documentElement.setAttribute('data-ng', ng); })();
+</script>
+<link rel="stylesheet" href="phong-chu/be-vietnam-pro.css">
+<style>
+  :root { --ink: #141414; --ink2: #5f5f5a; --line: #e6e6e1; --bg2: #f5f5f3; --vang: #fde47f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html[data-ng="vi"] .e, html[data-ng="en"] .v { display: none !important; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+  .dau { display: flex; align-items: center; gap: 10px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 24px; color: var(--ink); text-decoration: none; }
+  .logo i { width: 36px; height: 36px; border-radius: 11px; background: var(--vang); display: grid; place-items: center; font-style: normal; }
+  .doi-ng { margin-left: auto; display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .doi-ng button { border: 0; background: transparent; border-radius: 999px; min-width: 48px; min-height: 40px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink2); cursor: pointer; }
+  .doi-ng button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.5px; margin: 28px 0 6px; }
+  h2 { font-size: 18px; margin: 28px 0 6px; }
+  p, li { color: #2b2b28; }
+  .ngay { color: var(--ink2); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 10px 8px 10px 0; }
+  th { color: var(--ink2); font-weight: 600; }
+  a { color: #8a6100; }
+</style>
+</head>
+<body>
+<main>
+  <div class="dau">
+    <a class="logo" href="./"><i>B</i>Bebyo</a>
+    <div class="doi-ng" role="group" aria-label="Ngôn ngữ / Language">
+      <button type="button" data-ng="vi">VI</button>
+      <button type="button" data-ng="en">EN</button>
+    </div>
+  </div>
+
+  <h1><span class="v">Quyền riêng tư</span><span class="e">Privacy</span></h1>
+  <p class="ngay"><span class="v">Cập nhật ngày 03/12/2026. Bản dùng thử.</span><span class="e">Updated 3 December 2026. Trial version.</span></p>
+
+  <p><span class="v">Giọng nói là dữ liệu cá nhân. Trang này nói rõ khi bạn dùng Bebyo, giọng nói và câu chữ của bạn đi đâu, và cái gì được giữ lại.</span><span class="e">Your voice is personal data. This page explains where your voice and words go when you use Bebyo, and what is kept.</span></p>
+
+  <h2><span class="v">Dữ liệu đi đâu</span><span class="e">Where data goes</span></h2>
+  <table>
+    <tr><th><span class="v">Phần</span><span class="e">Part</span></th><th><span class="v">Ai xử lý</span><span class="e">Who handles it</span></th><th><span class="v">Ghi chú</span><span class="e">Notes</span></th></tr>
+    <tr>
+      <td><span class="v">Nghe giọng nói thành chữ</span><span class="e">Speech to text</span></td>
+      <td><span class="v">Tính năng nghe giọng nói của trình duyệt bạn dùng (Google cho Chrome, Apple cho Safari, Microsoft cho Edge)</span><span class="e">Your browser's speech recognition (Google for Chrome, Apple for Safari, Microsoft for Edge)</span></td>
+      <td><span class="v">Theo chính sách của hãng đó. Bebyo không nhận và không lưu âm thanh.</span><span class="e">Under that company's policy. Bebyo does not receive or store the audio.</span></td>
+    </tr>
+    <tr>
+      <td><span class="v">Dịch câu chữ</span><span class="e">Translation</span></td>
+      <td><span class="v">Dịch vụ MyMemory (chỉ gửi chữ, không gửi âm thanh)</span><span class="e">MyMemory service (text only, no audio)</span></td>
+      <td><span class="v">Nếu trình duyệt có sẵn bộ dịch trên máy, câu có thể được dịch ngay trên máy.</span><span class="e">If your browser has a built-in translator, text may be translated on your device.</span></td>
+    </tr>
+    <tr>
+      <td><span class="v">AI lọc tiếng (khi bạn bật)</span><span class="e">On-device AI (when you turn it on)</span></td>
+      <td><span class="v">Chạy ngay trên máy của bạn</span><span class="e">Runs on your own device</span></td>
+      <td><span class="v">Âm thanh chỉ nằm trong bộ nhớ máy khoảng 30 giây gần nhất, xóa khi tắt trang. Bộ AI được tải về từ Hugging Face.</span><span class="e">Only the last 30 seconds of audio are kept in memory and cleared when you close the page. The AI model is downloaded from Hugging Face.</span></td>
+    </tr>
+    <tr>
+      <td><span class="v">Đọc to bản dịch</span><span class="e">Reading aloud</span></td>
+      <td><span class="v">Giọng đọc có sẵn trên máy của bạn</span><span class="e">Your device's built-in voices</span></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><span class="v">Biên bản, cài đặt, số đo thời gian dịch</span><span class="e">Records, settings, timing figures</span></td>
+      <td><span class="v">Chỉ lưu trên máy của bạn</span><span class="e">Stored on your device only</span></td>
+      <td><span class="v">Bạn tự tải file hoặc tự gửi email biên bản. Xóa dữ liệu trang trong cài đặt trình duyệt là mất.</span><span class="e">You download or email the record yourself. Clearing site data in your browser deletes it.</span></td>
+    </tr>
+  </table>
+
+  <h2><span class="v">Bebyo không làm</span><span class="e">Bebyo does not</span></h2>
+  <ul>
+    <li><span class="v">Không ghi âm, không lưu giọng nói của bạn trên máy chủ.</span><span class="e">Record or store your voice on a server.</span></li>
+    <li><span class="v">Không có tài khoản, không thu thập tên, số điện thoại hay email.</span><span class="e">Have accounts or collect names, phone numbers or emails.</span></li>
+    <li><span class="v">Không dùng giọng nói của bạn để dạy AI.</span><span class="e">Use your voice to train AI.</span></li>
+    <li><span class="v">Không bán hay chia sẻ dữ liệu cho quảng cáo.</span><span class="e">Sell or share data for advertising.</span></li>
+  </ul>
+
+  <h2><span class="v">Khi có thay đổi</span><span class="e">Changes</span></h2>
+  <p><span class="v">Nếu sau này Bebyo dùng thêm dịch vụ AI trả phí (gửi âm thanh tới nhà cung cấp để nghe và dịch nhanh hơn) hoặc giữ giọng thật của người nói, Bebyo sẽ hỏi bạn đồng ý trước khi bật và cập nhật trang này, theo Nghị định 13/2023/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân.</span><span class="e">If Bebyo later adds paid AI services (sending audio to a provider for faster recognition and translation) or keeps a speaker's real voice, it will ask for your consent before turning it on and update this page, in line with Vietnam's personal data rules.</span></p>
+
+  <p><a href="./"><span class="v">← Quay lại Bebyo</span><span class="e">← Back to Bebyo</span></a> · <a href="gioi-thieu.html"><span class="v">Giới thiệu</span><span class="e">About</span></a></p>
+</main>
+<script>
+  (function () {
+    var ng = document.documentElement.getAttribute('data-ng');
+    document.querySelectorAll('.doi-ng button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.ng === ng));
+      b.onclick = function () {
+        ng = b.dataset.ng; document.documentElement.setAttribute('data-ng', ng);
+        try { localStorage.setItem('bebyo-ngon-ngu', ng); } catch (e) {}
+        document.querySelectorAll('.doi-ng button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.ng === ng)); });
+      };
+    });
+  })();
+</script>
+</body>
+</html>
