@@ -83,8 +83,8 @@
 
   function batDau() {
     bienBan = [];
-    $('dong-vi').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 2 giây là máy tự dịch và đọc cho khách.' : 'Bấm nút rồi nói tiếng Việt, bấm lần nữa để dịch.') : 'Máy này chưa nghe được giọng nói. Hãy gõ câu tiếng Việt vào ô bên dưới.') + '<br>Khách sẽ nghe bằng tiếng Anh.</p>';
-    $('dong-en').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Just speak English naturally. Pause for about 2 seconds and it will be translated and read out.' : 'Tap the button and speak English, tap again to translate.') : 'Please type in English below.') + '<br>Your words will be translated into Vietnamese.</p>';
+    $('dong-vi').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 1 giây là máy tự dịch và đọc cho khách.' : 'Bấm nút rồi nói tiếng Việt, bấm lần nữa để dịch.') : 'Máy này chưa nghe được giọng nói. Hãy gõ câu tiếng Việt vào ô bên dưới.') + '<br>Khách sẽ nghe bằng tiếng Anh.</p>';
+    $('dong-en').innerHTML = '<p class="trong">' + (NhanGiong ? (cheDoNghe === 'tu-dong' ? 'Just speak English naturally. Pause for about a second and it will be translated and read out.' : 'Tap the button and speak English, tap again to translate.') : 'Please type in English below.') + '<br>Your words will be translated into Vietnamese.</p>';
     $('ten-nganh').textContent = NGANH[trangThai.nganh].vi;
     $('trang-chu').classList.add('an');
     $('noi-chuyen').classList.remove('an');
@@ -286,7 +286,7 @@
   }
 
   /* Mở một lần nghe. xong(cauNgheDuoc, loi) được gọi đúng một lần. */
-  function moBo(ben, lienTuc, hienTam, xong, choChot) {
+  function moBo(ben, lienTuc, hienTam, xong, choChot, khiNgung) {
     var r;
     try { r = new NhanGiong(); } catch (e) { setTimeout(function () { xong('', 'service-not-allowed'); }, 0); return null; }
     r.lang = LANG[ben];
@@ -296,17 +296,23 @@
     var kq = { cuoi: '', tam: '', tinCay: 1 }, loi = '', daXong = false, cho = null;
     function ket() {
       if (daXong) return; daXong = true;
-      clearTimeout(cho); clearTimeout(chot);
+      clearTimeout(cho); clearTimeout(chot); clearTimeout(ngung);
       if (bo === r) bo = null;
       xong(r.boQua ? '' : (kq.cuoi + ' ' + kq.tam).trim(), r.boQua ? 'aborted' : loi, kq.tinCay);
     }
-    var chot = null;
+    var chot = null, ngung = null;
     r.onspeechstart = function () { r.coTieng = true; };
     r.onresult = function (e) {
       r.coTieng = true;
       kq = ghepKetQua(e); hienTam((kq.cuoi + ' ' + kq.tam).trim());
-      // Trò chuyện: người nói ngừng khoảng 2 giây là tự gửi, không cần bấm (chủ dự án yêu cầu 03/12/2026).
-      if (choChot) { clearTimeout(chot); chot = setTimeout(function () { if (bo === r && (kq.cuoi || kq.tam)) r.dung(false); }, choChot); }
+      // Ngừng nói: câu đã chốt thì gửi sau 0,8 giây, câu còn đang nghe dở thì sau 1,2 giây (chủ dự án muốn có tiếng đọc trong khoảng 3 giây, 03/12/2026).
+      // Gửi ngay bằng chữ đang có, tắt máy nghe luôn, không chờ trình duyệt báo xong (có máy chờ thêm cả giây).
+      if (choChot) {
+        clearTimeout(chot); clearTimeout(ngung);
+        chot = setTimeout(function () { if (bo === r && (kq.cuoi || kq.tam)) { try { r.abort(); } catch (e) {} loi = ''; ket(); } }, kq.tam ? choChot : Math.min(choChot, 800));
+        // Ngừng ngắn 0,5 giây: dịch trước và cho AI nghe trước, để lúc gửi là có ngay.
+        if (khiNgung) ngung = setTimeout(function () { if (bo === r && !daXong) khiNgung((kq.cuoi + ' ' + kq.tam).trim()); }, 500);
+      }
     };
     r.onerror = function (e) { loi = e.error; };
     r.onend = ket;
@@ -337,14 +343,16 @@
      Micro được lọc ồn, khử tiếng vọng, tự cân âm lượng, cắt tiếng ù thấp; giữ 30 giây gần nhất ngay trên máy.
      Mỗi câu máy nghe của trình duyệt ghi được, AI (ai-nghe.js) nghe lại đoạn âm thanh đó để biết đúng là tiếng nào.
      Âm thanh không gửi đi đâu, không lưu lại sau khi tắt trang. */
-  var AI = { bat: doc('bebyo-ai', false), trangThai: 'tat', phan: 0, tho: null, cho: {}, so: 0, ngu: null, mau: null, viTriGhi: 0, daBao: false };
+  var LA_DT = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  var AI = { bat: !LA_DT && doc('bebyo-ai', false), trangThai: 'tat', phan: 0, tho: null, cho: {}, so: 0, ngu: null, mau: null, viTriGhi: 0, daBao: false };
   var MAU_GIU = 16000 * 30;
   function aiBaoTrangThai() {
     var n = $('nut-ai'), t = $('ai-trang-thai');
-    var chu = AI.trangThai === 'san' ? 'Đã bật · On' : AI.trangThai === 'tai' ? 'Đang tải · Loading ' + AI.phan + '%' : AI.trangThai === 'cham' ? 'Máy này chưa chạy AI nhanh được (cần trình duyệt có chip đồ họa hỗ trợ) · Not supported on this device' : AI.trangThai === 'loi' ? 'Chưa tải được, chạm để thử lại · Tap to retry' : 'Đang tắt · Off';
+    var chu = AI.trangThai === 'san' ? 'Đã bật · On' : AI.trangThai === 'tai' ? 'Đang tải · Loading ' + AI.phan + '%' : AI.trangThai === 'dien-thoai' ? 'Điện thoại chỉ cho một bên nghe micro nên AI chưa dùng được trên điện thoại; hãy dùng trên máy tính · Computer only for now' : AI.trangThai === 'cham' ? 'Máy này chưa chạy AI nhanh được (cần trình duyệt có chip đồ họa hỗ trợ) · Not supported on this device' : AI.trangThai === 'loi' ? 'Chưa tải được, chạm để thử lại · Tap to retry' : 'Đang tắt · Off';
     if (t) t.textContent = chu;
     if (n) { n.textContent = '🧠 AI ' + (AI.trangThai === 'san' ? 'bật' : AI.trangThai === 'tai' ? AI.phan + '%' : 'tắt'); n.setAttribute('aria-pressed', String(AI.bat)); }
-    var o = $('nut-ai-chinh'); if (o) o.setAttribute('aria-pressed', String(AI.bat));
+    var o = $('nut-ai-chinh'); if (o) { o.setAttribute('aria-pressed', String(AI.bat)); o.classList.toggle('tinh', LA_DT); }
+    if (n) n.classList.toggle('an', LA_DT);
     datThanhNghe();
   }
   function aiTaiBoNao() {
@@ -413,6 +421,7 @@
     });
   }
   function aiBat(bat) {
+    if (LA_DT) { AI.bat = false; AI.trangThai = 'dien-thoai'; aiBaoTrangThai(); return; }
     AI.bat = bat; ghi('bebyo-ai', bat);
     if (bat) { aiTaiBoNao(); if (!$('noi-chuyen').classList.contains('an') && cheDoNghe === 'tu-dong') aiMoMicro(); }
     else { if (AI.tho) AI.tho.terminate(); AI.tho = null; AI.trangThai = 'tat'; aiDongMicro(); }
@@ -429,7 +438,16 @@
     if ($('noi-chuyen').classList.contains('an')) return;
     var ben = tuDong.ben, oNghe = $('nghe-' + ben);
     dangNghe = ben; datNutMic();
-    var mauDau = aiViTri();
+    var mauDau = aiViTri(), truoc = null;
+    function lamTruoc(t) {
+      if (!t) return;
+      var th = doanNgonNgu(t, ben);
+      dich(thayThuatNgu(t, th, timThuatNgu(t, th)), th, KHAC[th]).catch(function () {});
+      if (AI.bat && AI.trangThai === 'san') {
+        var a = AI.doanThu ? AI.doanThu(ben) : aiLayDoan(mauDau);
+        if (a) truoc = aiKiem(a, ben);
+      }
+    }
     moBo(ben, true, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
       dangNghe = null; oNghe.textContent = '';
       if (!tuDong.bat) { datNutMic(); return; }
@@ -450,7 +468,7 @@
         loiLienTiep = 0;
         var that = doanNgonNgu(cau, ben);
         var tiep = function (p) { p.then(function () { rung(15); datNutMic(); chayTuDong(); }); };
-        var am = AI.bat ? (AI.doanThu ? AI.doanThu(ben) : aiLayDoan(mauDau)) : null;
+        var am = truoc ? true : AI.bat ? (AI.doanThu ? AI.doanThu(ben) : aiLayDoan(mauDau)) : null;
         if (!am || AI.trangThai !== 'san') {
           // Giữ đúng người vừa nói: lần nghe tiếp theo vẫn nghe ngôn ngữ của câu vừa rồi.
           tuDong.ben = that; tiep(xuLy(that, cau)); datNutMic();
@@ -459,7 +477,7 @@
         // Có AI: dịch trước trong lúc AI nghe lại, để không phải chờ thêm.
         dich(thayThuatNgu(cau, that, timThuatNgu(cau, that)), that, KHAC[that]).catch(function () {});
         dangDich = true; datNutMic();
-        aiKiem(am, ben).then(function (kq) {
+        (truoc || aiKiem(am, ben)).then(function (kq) {
           dangDich = false;
           if (!tuDong.bat) { datNutMic(); return; }
           if (kq && kq.tieng !== ben && Math.abs(kq.diem) >= 1.5) {
@@ -477,8 +495,8 @@
       // Im lặng hoặc lỗi nhẹ: nghe tiếp đúng ngôn ngữ đang nghe. Lỗi liên tiếp thì chờ lâu hơn.
       loiLienTiep = loi && loi !== 'no-speech' && loi !== 'aborted' ? loiLienTiep + 1 : 0;
       datNutMic();
-      setTimeout(chayTuDong, loiLienTiep ? Math.min(8000, 800 * loiLienTiep) : 250);
-    }, 2000);
+      setTimeout(chayTuDong, loiLienTiep ? Math.min(8000, 800 * loiLienTiep) : 150);
+    }, 1200, lamTruoc);
   }
   /* Rung nhẹ báo có bản dịch (máy Android). */
   function rung(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -652,7 +670,7 @@
   }
   function dichMyMemory0(doan, tu, den, them) {
     var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(doan) + '&langpair=' + tu + '|' + den + them;
-    return layCoHen(url, 12000).then(function (r) { return r.json(); }).then(function (j) {
+    return layCoHen(url, 6000).then(function (r) { return r.json(); }).then(function (j) {
       var kq = j && j.responseData ? String(j.responseData.translatedText || '') : '';
       if (j && j.quotaFinished || /MYMEMORY WARNING|USED ALL AVAILABLE FREE/i.test(kq)) { var e = new Error('het-luot'); e.hetLuot = true; throw e; }
       if (j && +j.responseStatus === 200 && !kq) throw new Error('trong');
@@ -682,13 +700,21 @@
   function dichMotDoan(doan, tu, den) {
     // Thử dịch vụ chính hai lần, rồi chuyển sang bộ dịch trên máy nếu có.
     return dichMyMemory(doan, tu, den)
-      .catch(function (e) { if (e.hetLuot) throw e; return choGiay(800).then(function () { return dichMyMemory(doan, tu, den); }); })
+      .catch(function (e) { if (e.hetLuot) throw e; return choGiay(300).then(function () { return dichMyMemory(doan, tu, den); }); })
       .catch(function (e) { return dichTrenMay(doan, tu, den).catch(function () { throw e; }); });
   }
 
+  var dangDichDo = {};
   function dich(cau, tu, den) {
     var khoa = tu + '|' + den + '|' + cau;
     if (boNho[khoa]) return Promise.resolve(boNho[khoa]);
+    if (dangDichDo[khoa]) return dangDichDo[khoa];
+    var p = dich0(cau, tu, den, khoa);
+    dangDichDo[khoa] = p;
+    p.then(function () { delete dangDichDo[khoa]; }, function () { delete dangDichDo[khoa]; });
+    return p;
+  }
+  function dich0(cau, tu, den, khoa) {
     if (navigator.onLine === false) return dichTrenMay(cau, tu, den).catch(function () { throw new Error('mat-mang'); });
     var doan = chiaDoan(cau, 450), kq = [];
     return doan.reduce(function (p, d) {
@@ -970,5 +996,20 @@
   // Để kiểm thử: gọi window.__bebyo.thu('vi', 'câu') thay cho nói vào micro.
   aiBaoTrangThai();
   if (AI.bat) aiTaiBoNao();
+  (function () {
+    var ua = navigator.userAgent, trongApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|; wv\)/i.test(ua);
+    if (!trongApp && NhanGiong) return;
+    var cb = $('mo-trinh-duyet'); if (!cb) return;
+    var iphone = /iPhone|iPad|iPod/i.test(ua);
+    cb.innerHTML = '<b><span class="v">Máy chưa nghe được giọng nói ở đây</span><span class="e">Voice does not work here</span></b>' +
+      '<span class="v">' + (trongApp ? 'Bạn đang mở Bebyo bên trong ứng dụng (Zalo, Facebook...). Hãy bấm dấu ba chấm rồi chọn "Mở bằng trình duyệt", hoặc chép đường dẫn dán vào ' : 'Trình duyệt này chưa có tính năng nghe giọng nói. Hãy mở bằng ') + (iphone ? 'Safari' : 'Chrome') + '.</span>' +
+      '<span class="e">' + (trongApp ? 'You opened Bebyo inside another app. Open it in ' : 'This browser cannot listen. Please open it in ') + (iphone ? 'Safari' : 'Chrome') + '.</span>' +
+      '<button type="button" id="chep-link"><span class="v">Chép đường dẫn</span><span class="e">Copy link</span></button>';
+    cb.classList.remove('an');
+    $('chep-link').onclick = function () {
+      var l = location.href.split('#')[0];
+      (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { thongBao('Đã chép đường dẫn'); }, function () { prompt('Chép đường dẫn này:', l); });
+    };
+  })();
   window.__bebyo = { aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan };
 })();

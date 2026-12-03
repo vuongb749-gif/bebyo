@@ -208,6 +208,9 @@
   .tn-ng button { min-width: 46px; min-height: 27px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 0 8px; }
   .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .nhan-nua { display: none; }
+  .mo-trinh-duyet { display: grid; gap: 6px; background: #fff4f2; border: 1px solid #f3c9bf; color: var(--ink); border-radius: 16px; padding: 14px 16px; margin: 8px 0 4px; font-size: 14px; }
+  .mo-trinh-duyet b { color: var(--do); font-size: 15px; }
+  .mo-trinh-duyet button { justify-self: start; min-height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; padding: 0 16px; font-weight: 700; }
   .nut-ai-chinh { width: 100%; margin-top: 12px; }
   .nut-ai-chinh .ai-tt { font-size: 13px; font-weight: 700; color: var(--ink2); }
   .nut-ai-chinh[aria-pressed="true"] { border-color: var(--xanh); box-shadow: 0 0 0 1px var(--xanh) inset; }
@@ -295,12 +298,13 @@
   <h1 class="tieu-de"><span class="v"><mark class="bebyo">Bebyo</mark> phiên dịch <span class="vang">Việt ⇄ Anh</span> ngay trên điện thoại</span><span class="e"><mark class="bebyo">Bebyo</mark> translates <span class="vang">Vietnamese ⇄ English</span> right on your phone</span></h1>
   <p class="gioi-thieu"><span class="v">Trợ lý giao tiếp với khách nước ngoài. Bạn nói tiếng Việt, khách nghe tiếng Anh, và ngược lại.</span><span class="e">A conversation assistant for Vietnamese and English speakers. One person speaks Vietnamese, the other hears English, and back again.</span></p>
 
+  <div class="mo-trinh-duyet an" id="mo-trinh-duyet" role="alert"></div>
   <h2><span class="v">Chủ đề</span><span class="e">Topic</span></h2>
   <div class="chips" id="chon-nganh"></div>
   <ol class="ba-buoc">
     <li><b><span class="v">Đặt máy giữa hai người</span><span class="e">Put it between you</span></b><span class="v">Điện thoại hoặc máy tính đều được.</span><span class="e">Phone or computer, both work.</span></li>
     <li><b><span class="v">Cứ nói tự nhiên</span><span class="e">Just talk</span></b><span class="v">Ai nói tiếng nào, máy tự nhận ra.</span><span class="e">It picks up who speaks which language.</span></li>
-    <li><b><span class="v">Ngừng 2 giây</span><span class="e">Pause 2 seconds</span></b><span class="v">Máy dịch và đọc to cho người kia.</span><span class="e">It translates and reads it out.</span></li>
+    <li><b><span class="v">Ngừng 1 giây</span><span class="e">Pause 1 second</span></b><span class="v">Máy dịch và đọc to cho người kia.</span><span class="e">It translates and reads it out.</span></li>
   </ol>
   </div>
   <div class="cot-phai">
@@ -308,7 +312,7 @@
   <button class="tro-chuyen" id="nut-bat-dau">
     <span class="tc-song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
     <span class="tc-ten"><span class="v">Trò chuyện</span><span class="e">Start talking</span></span>
-    <span class="tc-mo"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 2 giây là Bebyo tự dịch và đọc cho người kia. Không cần bấm gì.</span><span class="e">Put the phone between you and just talk. Pause for about 2 seconds and Bebyo translates and reads it out. No tapping needed.</span></span>
+    <span class="tc-mo"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 1 giây là Bebyo tự dịch và đọc cho người kia. Không cần bấm gì.</span><span class="e">Put the phone between you and just talk. Pause for about a second and Bebyo translates and reads it out. No tapping needed.</span></span>
   </button>
 
   <button type="button" class="the nut-ai-chinh" id="nut-ai-chinh" aria-pressed="false">
