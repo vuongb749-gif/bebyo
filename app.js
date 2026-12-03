@@ -742,9 +742,31 @@
     return p.then(function (t) { return t.translate(doan); }, function (e) { delete boDichMay[k]; throw e; });
   }
 
+  // Dịch chính: Microsoft Azure Translator qua máy chủ nhỏ của Bebyo trên Cloudflare (chìa khóa nằm trên máy chủ,
+  // mã ở may-chu-dich/worker.js). Gói miễn phí 2 triệu chữ mỗi tháng, hết thì tự dừng, không trừ tiền (03/12/2026).
+  // Chưa có địa chỉ máy chủ thì dùng thẳng dịch miễn phí.
+  var MAY_CHU_DICH = '';
+  function diaChiMayChu() { return doc('bebyo-may-chu-dich', '') || MAY_CHU_DICH; }
+  function dichAzure(doan, tu, den) {
+    var url = diaChiMayChu();
+    if (!url) return Promise.reject(new Error('khong-co'));
+    var ctl = 'AbortController' in window ? new AbortController() : null;
+    var h = setTimeout(function () { if (ctl) ctl.abort(); }, 5000);
+    // Gửi dạng chữ thường để trình duyệt không phải hỏi trước máy chủ (nhanh hơn một lượt).
+    return fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ q: doan, from: tu, to: den }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json().then(function (j) { clearTimeout(h); if (!r.ok || !j || !j.text) throw new Error(j && j.loi || 'may-chu'); return j.text; }); }, function (e) { clearTimeout(h); throw e; });
+  }
+  // MyMemory hết lượt trong ngày thì nhớ lại, không hỏi nữa cho tới hôm sau.
+  function homNay() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function mmHetLuot() { return doc('bebyo-het-luot', '') === homNay(); }
   function dichMotDoan(doan, tu, den) {
-    // Thử dịch vụ chính hai lần, rồi chuyển sang bộ dịch trên máy nếu có.
+    return dichAzure(doan, tu, den).catch(function () { return dichMienPhi(doan, tu, den); });
+  }
+  function dichMienPhi(doan, tu, den) {
+    if (mmHetLuot()) return dichTrenMay(doan, tu, den).catch(function () { var e = new Error('het-luot'); e.hetLuot = true; throw e; });
+    // Thử dịch vụ miễn phí hai lần, rồi chuyển sang bộ dịch trên máy nếu có.
     return dichMyMemory(doan, tu, den)
+      .catch(function (e) { if (e.hetLuot) ghi('bebyo-het-luot', homNay()); throw e; })
       .catch(function (e) { if (e.hetLuot) throw e; return choGiay(300).then(function () { return dichMyMemory(doan, tu, den); }); })
       .catch(function (e) { return dichTrenMay(doan, tu, den).catch(function () { throw e; }); });
   }

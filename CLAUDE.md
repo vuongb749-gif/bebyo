@@ -77,3 +77,9 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Cài ra màn hình chính: `manifest.webmanifest`, `sw.js` (ưu tiên mạng, mất mạng thì dùng bản đã lưu; không giữ lại yêu cầu dịch và AI), biểu tượng `bieu-tuong-*.png` (vàng `#fde47f`, chữ B đen). Đổi file nhiều thì đổi tên bộ nhớ `bebyo-v1` trong `sw.js`.
 - `chinh-sach.html`: trang quyền riêng tư song ngữ (dữ liệu đi đâu). Thêm dịch vụ gửi âm thanh ra ngoài (Soniox...) hoặc giữ giọng thật thì phải sửa trang này và xin đồng ý trước.
 - Bài kiểm tra mới: câu dài ba cụm nói liền (phụ đề có bản dịch trong lúc nói, ghép đúng một câu, dưới 1,5 giây), giả lập Android tự tắt máy nghe sau mỗi câu (mở lại dưới 0,4 giây, không mất câu), file cài ứng dụng, trang quyền riêng tư. Đo gần nhất: bản dịch cả câu 0,8 đến 1,4 giây sau khi ngừng nói (tùy mạng), máy nghe mở lại sau dưới 10 ms.
+
+## Dịch bằng Microsoft Azure (04/12/2026, chủ dự án chọn để dịch không bị giới hạn 5.000 chữ/ngày của MyMemory)
+- Thứ tự dịch (`dichMotDoan`): máy chủ Bebyo (`dichAzure`, Azure Translator gói F0 miễn phí 2 triệu chữ/tháng, hết thì tự dừng không trừ tiền) → MyMemory → bộ dịch có sẵn của trình duyệt. MyMemory hết lượt thì nhớ trong ngày (`bebyo-het-luot`), không hỏi lại.
+- Máy chủ: `may-chu-dich/worker.js` (Cloudflare Worker, công khai được vì không chứa chìa khóa). Ô bí mật `AZURE_KEY`, chữ `AZURE_REGION`. Chỉ nhận từ trang Bebyo và localhost, câu tối đa 1.500 chữ, khoảng 90 lần mỗi phút mỗi máy. Trang gửi dạng `text/plain` để khỏi hỏi trước máy chủ.
+- Địa chỉ máy chủ đặt ở `MAY_CHU_DICH` trong app.js (đang trống, chờ chủ dự án làm theo `C:\Projects\bebyo-ghi-chu\HUONG-DAN-AZURE.md`). Thử máy chủ khác: `localStorage['bebyo-may-chu-dich']`.
+- Công cụ kiểm tra: MyMemory hết lượt thì dùng bộ dịch giả, mục chấm chất lượng thành lưu ý; có bài thử máy chủ dịch giả (gửi đúng, lỗi thì tự chuyển dự phòng).
