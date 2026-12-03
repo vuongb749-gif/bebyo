@@ -15,7 +15,8 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 
 ## Các file
 - `index.html`: giao diện (màn hình chính, màn hình nói chuyện chia đôi, hộp biên bản). Nền trắng, màu vàng `#fde47f` cho nút chính.
-- `app.js`: nghe giọng (SpeechRecognition của trình duyệt), dịch (MyMemory, miễn phí, bản thử), đọc to (speechSynthesis), agent kiểm lỗi (`kiemLoi`: con số, thuật ngữ), biên bản, nút "Dịch sai?" lưu trên máy (`bebyo-loi`).
+- `app.js`: nghe giọng (SpeechRecognition của trình duyệt, tự dừng sau 20 giây, không kẹt nút), gõ tay (nút ⌨, máy không nghe được giọng thì chỉ hiện ô gõ), dịch miễn phí (MyMemory, chia đoạn 450 ký tự, thử lại một lần, dự phòng bộ dịch có sẵn trong Chrome `Translator`, nhớ 300 câu đã dịch ở `bebyo-nho`), đọc to (speechSynthesis, chia đoạn 180 ký tự, nút Tự đọc), giữ màn hình sáng (wakeLock), agent kiểm lỗi (`kiemLoi`: `giaTri` đọc con số ra giá trị thật nên "2 tỷ 5" = "2.5 billion", "15 nghìn" = "15,000"; đơn vị %, m2, đô; thuật ngữ), nút Sửa câu, Thử lại, biên bản lưu trên máy (`bebyo-cuoc`, xem lại ở màn hình chính), nút "Dịch sai?" (`bebyo-loi`).
+- Không dùng cú pháp mới mà iPhone cũ không chạy (ví dụ tìm lùi `(?<=...)` trong biểu thức chính quy).
 - `thuat-ngu.js`: kho thuật ngữ theo ngành (`window.BEBYO_NGANH`). Thuật ngữ được thay trước khi dịch rồi kiểm lại sau khi dịch.
 - Kiểm thử không cần micro: `window.__bebyo.batDau()` rồi `window.__bebyo.thu('vi', 'câu')`.
 - Chưa có: chế độ mỗi người một điện thoại (cần máy chủ), nhận giọng từng người, dịch bằng giọng của chính mình, dịch AI chất lượng cao (cần tài khoản trả phí của chủ dự án).

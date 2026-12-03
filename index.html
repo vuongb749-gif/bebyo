@@ -56,10 +56,21 @@
   .mic.nghe { background: var(--xanh); animation: dap 1.2s ease-in-out infinite; }
   .mic:disabled { opacity: .35; }
   @keyframes dap { 50% { box-shadow: 0 0 0 8px rgba(21,128,61,.18); } }
-  .thanh { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .thanh { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .thanh .nganh { font-weight: 700; font-size: 14px; padding: 0 6px; white-space: nowrap; }
   .thanh button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 12px; font-size: 14px; white-space: nowrap; min-height: 40px; }
   .thanh .ket-thuc { margin-left: auto; background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .hang { display: flex; gap: 8px; }
+  .hang .mic { flex: 1; }
+  .go { flex: none; width: 64px; min-height: 64px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); font-size: 24px; }
+  .go[aria-pressed="true"] { background: var(--vang); border-color: var(--vang); }
+  .o-go { display: flex; gap: 8px; margin-bottom: 8px; }
+  .o-go input { flex: 1; min-width: 0; min-height: 48px; border: 1.5px solid var(--ink); border-radius: 14px; padding: 0 14px; font: inherit; font-size: 17px; background: var(--bg); color: var(--ink); }
+  .o-go button { min-height: 48px; border: 0; border-radius: 14px; background: var(--vang); padding: 0 16px; font-weight: 700; }
+  .thanh button[aria-pressed="false"] { color: var(--ink2); text-decoration: line-through; }
+  .nut-phu { width: 100%; margin-top: 10px; min-height: 48px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; }
+  .thong-bao { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 9; max-width: 90vw; text-align: center; }
 
   /* ===== Biên bản ===== */
   #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
@@ -101,6 +112,7 @@
 
   <button class="bat-dau" id="nut-bat-dau">Bắt đầu nói chuyện</button>
   <div class="canh-bao an" id="khong-ho-tro"></div>
+  <button class="nut-phu an" id="nut-bb-cu">Xem biên bản cuộc nói chuyện gần nhất</button>
 
   <p class="ghi-chu">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn.</p>
 </main>
@@ -110,18 +122,21 @@
   <div class="nua tren" lang="en">
     <div class="dong" id="dong-en"><p class="trong">Tap the button and speak English.<br>Your words will be translated into Vietnamese.</p></div>
     <div class="dang-nghe" id="nghe-en"></div>
-    <button class="mic" id="mic-en" data-ben="en"></button>
+    <form class="o-go an" id="form-en"><input id="nhap-en" lang="en" placeholder="Type in English…" enterkeyhint="send" autocomplete="off"><button>Send</button></form>
+    <div class="hang"><button class="mic" id="mic-en" type="button"></button><button class="go" id="go-en" type="button" aria-label="Type">⌨</button></div>
   </div>
   <div class="thanh">
     <span class="nganh" id="ten-nganh"></span>
     <button id="nut-bien-ban">Biên bản</button>
+    <button id="nut-doc" aria-pressed="true">🔊 Tự đọc</button>
     <button id="nut-xoay" aria-label="Xoay nửa trên">⟳ Xoay</button>
     <button class="ket-thuc" id="nut-ket-thuc">Kết thúc</button>
   </div>
   <div class="nua duoi" lang="vi">
     <div class="dong" id="dong-vi"><p class="trong">Bấm nút rồi nói tiếng Việt.<br>Khách sẽ nghe bằng tiếng Anh.</p></div>
     <div class="dang-nghe" id="nghe-vi"></div>
-    <button class="mic" id="mic-vi" data-ben="vi"></button>
+    <form class="o-go an" id="form-vi"><input id="nhap-vi" lang="vi" placeholder="Gõ câu tiếng Việt…" enterkeyhint="send" autocomplete="off"><button>Dịch</button></form>
+    <div class="hang"><button class="mic" id="mic-vi" type="button"></button><button class="go" id="go-vi" type="button" aria-label="Gõ chữ">⌨</button></div>
   </div>
 </section>
 
