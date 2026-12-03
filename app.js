@@ -94,11 +94,13 @@
     datNutMic();
     giuManHinh(true);
     // Chế độ tự động: bắt đầu nghe tiếng Việt ngay.
-    if (NhanGiong && cheDoNghe === 'tu-dong') batTuDong('vi');
+    if (NhanGiong && cheDoNghe === 'tu-dong') { batTuDong('vi'); if (AI.bat) { aiTaiBoNao(); aiMoMicro(); } }
+    aiBaoTrangThai();
   }
 
   $('nut-ket-thuc').onclick = function () {
     tuDong.bat = false; bam.dung = true; dungNghe(true); dangNghe = null;
+    aiDongMicro();
     if (coDocTo) speechSynthesis.cancel();
     giuManHinh(false);
     $('noi-chuyen').classList.add('an');
@@ -257,8 +259,8 @@
     if (tt === 'dung') { chu = 'Đã tạm dừng · Paused'; phu = 'Chạm để nghe tiếp · Tap to resume'; }
     else if (tt === 'dich') { chu = 'Đang dịch… · Translating…'; phu = ''; }
     else if (tt === 'doc') { chu = b === 'vi' ? 'Đang đọc cho khách…' : 'Đang đọc tiếng Việt…'; phu = 'Reading it out'; }
-    else if (b === 'vi') { chu = 'Đang nghe tiếng Việt…'; phu = 'Khách nói: chạm EN hoặc phía khách · Guest: tap EN'; }
-    else { chu = 'Listening for English…'; phu = 'Bạn nói tiếng Việt: chạm VI hoặc phía mình'; }
+    else if (b === 'vi') { chu = 'Đang nghe tiếng Việt…'; phu = AI.bat && AI.trangThai === 'san' ? '🧠 AI tự nhận khi khách nói tiếng Anh · Just speak English' : 'Khách nói: chạm EN hoặc phía khách · Guest: tap EN'; }
+    else { chu = 'Listening for English…'; phu = AI.bat && AI.trangThai === 'san' ? '🧠 AI tự nhận khi bạn nói tiếng Việt' : 'Bạn nói tiếng Việt: chạm VI hoặc phía mình'; }
     tn.className = 'thanh-nghe ' + tt + ' ben-' + b;
     $('tn-hinh').innerHTML = tt === 'nghe' ? '<i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : MIC_SVG;
     $('tn-chu').textContent = chu;
@@ -331,6 +333,92 @@
     return ben;
   }
 
+  /* ===== AI trên máy: lọc âm thanh và nhận ra tiếng Việt hay tiếng Anh (03/12/2026) =====
+     Micro được lọc ồn, khử tiếng vọng, tự cân âm lượng, cắt tiếng ù thấp; giữ 30 giây gần nhất ngay trên máy.
+     Mỗi câu máy nghe của trình duyệt ghi được, AI (ai-nghe.js) nghe lại đoạn âm thanh đó để biết đúng là tiếng nào.
+     Âm thanh không gửi đi đâu, không lưu lại sau khi tắt trang. */
+  var AI = { bat: doc('bebyo-ai', false), trangThai: 'tat', phan: 0, tho: null, cho: {}, so: 0, ngu: null, mau: null, viTriGhi: 0, daBao: false };
+  var MAU_GIU = 16000 * 30;
+  function aiBaoTrangThai() {
+    var n = $('nut-ai'), t = $('ai-trang-thai');
+    var chu = AI.trangThai === 'san' ? 'Đã bật · On' : AI.trangThai === 'tai' ? 'Đang tải · Loading ' + AI.phan + '%' : AI.trangThai === 'cham' ? 'Máy này chưa chạy AI nhanh được (cần trình duyệt có chip đồ họa hỗ trợ) · Not supported on this device' : AI.trangThai === 'loi' ? 'Chưa tải được, chạm để thử lại · Tap to retry' : 'Đang tắt · Off';
+    if (t) t.textContent = chu;
+    if (n) { n.textContent = '🧠 AI ' + (AI.trangThai === 'san' ? 'bật' : AI.trangThai === 'tai' ? AI.phan + '%' : 'tắt'); n.setAttribute('aria-pressed', String(AI.bat)); }
+    var o = $('nut-ai-chinh'); if (o) o.setAttribute('aria-pressed', String(AI.bat));
+    datThanhNghe();
+  }
+  function aiTaiBoNao() {
+    if (AI.tho) return;
+    try { AI.tho = new Worker('ai-nghe.js', { type: 'module' }); } catch (e) { AI.trangThai = 'loi'; aiBaoTrangThai(); return; }
+    AI.trangThai = 'tai'; AI.phan = 0; aiBaoTrangThai();
+    AI.tho.onmessage = function (e) {
+      var m = e.data;
+      if (m.lenh === 'tien-do') { AI.phan = m.phan; aiBaoTrangThai(); }
+      else if (m.lenh === 'san') { AI.trangThai = 'san'; aiBaoTrangThai(); }
+      else if (m.lenh === 'loi') { AI.trangThai = m.loi === 'cham' ? 'cham' : 'loi'; AI.tho.terminate(); AI.tho = null; aiBaoTrangThai(); }
+      else if (m.lenh === 'kq' && AI.cho[m.id]) { AI.cho[m.id](m); delete AI.cho[m.id]; }
+    };
+    AI.tho.onerror = function () { AI.trangThai = 'loi'; if (AI.tho) AI.tho.terminate(); AI.tho = null; aiBaoTrangThai(); };
+    AI.tho.postMessage({ lenh: 'tai' });
+  }
+  // Mở micro có lọc: chạy song song với máy nghe của trình duyệt, chỉ giữ âm thanh trong bộ nhớ.
+  function aiMoMicro() {
+    if (AI.ngu || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve();
+    AI.ngu = 'dang-mo';
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (luong) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx; try { ctx = new Ctx({ sampleRate: 16000 }); } catch (e) { ctx = new Ctx(); }
+      var nguon = ctx.createMediaStreamSource(luong);
+      var loc = ctx.createBiquadFilter(); loc.type = 'highpass'; loc.frequency.value = 85; // cắt tiếng ù của quạt, điều hòa, xe
+      var xl = ctx.createScriptProcessor(4096, 1, 1), tiLe = ctx.sampleRate / 16000;
+      AI.mau = new Float32Array(MAU_GIU); AI.viTriGhi = 0;
+      xl.onaudioprocess = function (ev) {
+        var d = ev.inputBuffer.getChannelData(0);
+        for (var i = 0; i < d.length / tiLe; i++) { AI.mau[AI.viTriGhi % MAU_GIU] = d[Math.floor(i * tiLe)]; AI.viTriGhi++; }
+      };
+      nguon.connect(loc); loc.connect(xl); xl.connect(ctx.destination);
+      AI.ngu = { luong: luong, ctx: ctx };
+    }).catch(function () { AI.ngu = null; });
+  }
+  function aiDongMicro() {
+    if (AI.ngu && AI.ngu.luong) { AI.ngu.luong.getTracks().forEach(function (t) { t.stop(); }); try { AI.ngu.ctx.close(); } catch (e) {} }
+    AI.ngu = null; AI.mau = null;
+  }
+  function aiViTri() { return AI.mau ? AI.viTriGhi : -1; }
+  // Cắt đoạn âm thanh từ lúc bắt đầu nghe tới giờ, bỏ khoảng lặng hai đầu.
+  function aiLayDoan(tu) {
+    if (!AI.mau || tu < 0) return null;
+    var cuoi = AI.viTriGhi, dau = Math.max(tu, cuoi - MAU_GIU + 1, cuoi - 16000 * 28);
+    if (cuoi - dau < 16000 * 0.5) return null;
+    var am = new Float32Array(cuoi - dau);
+    for (var i = 0; i < am.length; i++) am[i] = AI.mau[(dau + i) % MAU_GIU];
+    var khung = 320, nl = [], i2;
+    for (i2 = 0; i2 + khung <= am.length; i2 += khung) { var t = 0; for (var j = 0; j < khung; j++) t += am[i2 + j] * am[i2 + j]; nl.push(Math.sqrt(t / khung)); }
+    var xep = nl.slice().sort(function (a, b) { return a - b; }), nen = xep[Math.floor(xep.length * 0.2)] || 0, dinh = xep[xep.length - 1] || 0;
+    // Micro không thu được gì (một số điện thoại không cho hai bên cùng nghe): báo một lần, AI không làm được việc.
+    if (dinh < 0.003) { if (!AI.daBao) { AI.daBao = true; thongBao('Máy này chưa cho AI nghe cùng lúc, Bebyo dùng cách nghe thường'); } return null; }
+    var nguong = Math.max(nen * 3, dinh * 0.08), a = 0, b = nl.length - 1;
+    while (a < b && nl[a] < nguong) a++;
+    while (b > a && nl[b] < nguong) b--;
+    a = Math.max(0, a * khung - 4800); b = Math.min(am.length, (b + 1) * khung + 4800);
+    return am.slice(a, b);
+  }
+  function aiKiem(am, nghe) {
+    if (!AI.tho || AI.trangThai !== 'san' || !am) return Promise.resolve(null);
+    var id = ++AI.so;
+    return new Promise(function (xong) {
+      AI.cho[id] = function (m) { if (m.loi) AI.loiCuoi = m.loi; xong(m.loi ? null : m); };
+      AI.tho.postMessage({ lenh: 'kiem', id: id, am: am, nghe: nghe });
+      setTimeout(function () { if (AI.cho[id]) { delete AI.cho[id]; AI.loiCuoi = 'qua-lau'; xong(null); } }, 12000);
+    });
+  }
+  function aiBat(bat) {
+    AI.bat = bat; ghi('bebyo-ai', bat);
+    if (bat) { aiTaiBoNao(); if (!$('noi-chuyen').classList.contains('an') && cheDoNghe === 'tu-dong') aiMoMicro(); }
+    else { if (AI.tho) AI.tho.terminate(); AI.tho = null; AI.trangThai = 'tat'; aiDongMicro(); }
+    aiBaoTrangThai();
+  }
+
   /* --- Cách 1: tự động nghe liên tục ---
      Một thanh nghe chung cho cả cuộc nói chuyện (chủ dự án yêu cầu 03/12/2026):
      - nói xong, ngừng suy nghĩ rồi nói tiếp vẫn nghe đúng người đó, không tự nhảy sang người kia;
@@ -341,11 +429,12 @@
     if ($('noi-chuyen').classList.contains('an')) return;
     var ben = tuDong.ben, oNghe = $('nghe-' + ben);
     dangNghe = ben; datNutMic();
+    var mauDau = aiViTri();
     moBo(ben, true, function (t) { oNghe.textContent = t; nhipSong(ben); }, function (cau, loi, tinCay) {
       dangNghe = null; oNghe.textContent = '';
       if (!tuDong.bat) { datNutMic(); return; }
       // Máy nghe rất không chắc: thường là người nói ngôn ngữ kia. Không dịch bừa, chuyển sang nghe ngôn ngữ kia và mời nói lại.
-      if (cau && tinCay < 0.4 && doanNgonNgu(cau, ben) === ben) {
+      if (cau && tinCay < 0.4 && doanNgonNgu(cau, ben) === ben && !(AI.bat && AI.trangThai === 'san')) {
         var moi = KHAC[ben];
         tuDong.ben = moi;
         $('nghe-' + moi).textContent = CHU(moi, 'Máy chuyển sang nghe tiếng Việt, mời nói lại câu vừa rồi.', 'Now listening for English. Please say that again.');
@@ -360,13 +449,29 @@
       if (cau) {
         loiLienTiep = 0;
         var that = doanNgonNgu(cau, ben);
-        // Giữ đúng người vừa nói: lần nghe tiếp theo vẫn nghe ngôn ngữ của câu vừa rồi.
-        tuDong.ben = that;
-        xuLy(that, cau).then(function () {
-          rung(15);
-          datNutMic(); chayTuDong();
+        var tiep = function (p) { p.then(function () { rung(15); datNutMic(); chayTuDong(); }); };
+        var am = AI.bat ? (AI.doanThu ? AI.doanThu(ben) : aiLayDoan(mauDau)) : null;
+        if (!am || AI.trangThai !== 'san') {
+          // Giữ đúng người vừa nói: lần nghe tiếp theo vẫn nghe ngôn ngữ của câu vừa rồi.
+          tuDong.ben = that; tiep(xuLy(that, cau)); datNutMic();
+          return;
+        }
+        // Có AI: dịch trước trong lúc AI nghe lại, để không phải chờ thêm.
+        dich(thayThuatNgu(cau, that, timThuatNgu(cau, that)), that, KHAC[that]).catch(function () {});
+        dangDich = true; datNutMic();
+        aiKiem(am, ben).then(function (kq) {
+          dangDich = false;
+          if (!tuDong.bat) { datNutMic(); return; }
+          if (kq && kq.tieng !== ben && Math.abs(kq.diem) >= 1.5) {
+            // Máy của trình duyệt nghe nhầm tiếng: chuyển sang nghe đúng tiếng của người vừa nói và giữ ở đó.
+            tuDong.ben = kq.tieng;
+            if (kq.tieng === 'en' && kq.chu) { tiep(xuLy('en', kq.chu, true)); datNutMic(); return; }
+            $('nghe-' + kq.tieng).textContent = CHU(kq.tieng, 'Máy chuyển sang nghe tiếng Việt, mời nói lại câu vừa rồi.', 'Now listening for English. Please say that again.');
+            datNutMic(); setTimeout(chayTuDong, 250);
+            return;
+          }
+          tuDong.ben = that; tiep(xuLy(that, cau)); datNutMic();
         });
-        datNutMic();
         return;
       }
       // Im lặng hoặc lỗi nhẹ: nghe tiếp đúng ngôn ngữ đang nghe. Lỗi liên tiếp thì chờ lâu hơn.
@@ -444,6 +549,13 @@
       batTuDong(b);
     });
   });
+
+  $('nut-ai').onclick = function () {
+    if (AI.trangThai === 'loi') { aiBat(true); return; }
+    aiBat(!AI.bat);
+    thongBao(AI.bat ? 'Bật AI trên máy: lần đầu tải khoảng 150 MB' : 'Đã tắt AI trên máy');
+  };
+  $('nut-ai-chinh').onclick = function () { aiBat(AI.trangThai === 'loi' ? true : !AI.bat); };
 
   function doiCachNghe(moi) {
     if (moi === cheDoNghe) return;
@@ -652,10 +764,11 @@
   }
 
   /* ===== Xử lý một câu ===== */
-  function xuLy(tu, goc) {
+  function xuLy(tu, goc, aiNghe) {
     var den = KHAC[tu];
     var gap = timThuatNgu(goc, tu);
     var muc = { gio: new Date(), tu: tu, goc: goc, dich: '', loi: [], gap: gap, nganh: trangThai.nganh };
+    if (aiNghe) muc.ai = true;
     var o = veTin(muc);
     dangDich = true; datNutMic();
     // Trả về khi đã dịch xong và đọc xong, để chế độ tự động biết lúc nào nghe tiếp.
@@ -855,5 +968,7 @@
   window.addEventListener('offline', function () { if (!$('noi-chuyen').classList.contains('an')) thongBao('Mất mạng: chưa dịch được cho tới khi có mạng lại'); });
 
   // Để kiểm thử: gọi window.__bebyo.thu('vi', 'câu') thay cho nói vào micro.
-  window.__bebyo = { thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan };
+  aiBaoTrangThai();
+  if (AI.bat) aiTaiBoNao();
+  window.__bebyo = { aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan };
 })();

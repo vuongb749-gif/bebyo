@@ -208,6 +208,16 @@
   .tn-ng button { min-width: 46px; min-height: 27px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 0 8px; }
   .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .nhan-nua { display: none; }
+  .nut-ai-chinh { width: 100%; margin-top: 12px; }
+  .nut-ai-chinh .ai-tt { font-size: 13px; font-weight: 700; color: var(--ink2); }
+  .nut-ai-chinh[aria-pressed="true"] { border-color: var(--xanh); box-shadow: 0 0 0 1px var(--xanh) inset; }
+  .nut-ai-chinh[aria-pressed="true"] .ai-tt { color: var(--xanh); }
+  .cong-tac { flex: none; margin-left: auto; width: 46px; height: 28px; border-radius: 999px; background: #d9d6cc; position: relative; transition: background-color .2s ease; }
+  .cong-tac i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
+  .nut-ai-chinh[aria-pressed="true"] .cong-tac { background: var(--xanh); }
+  .nut-ai-chinh[aria-pressed="true"] .cong-tac i { transform: translateX(18px); }
+  #nut-ai[aria-pressed="true"] { background: #e8f4ec; border-color: var(--xanh); color: var(--xanh); text-decoration: none; }
+  #nut-ai[aria-pressed="false"] { text-decoration: none; color: var(--ink2); }
   .tn-ng .dai { display: none; }
   @media (max-width: 899px) { .cot-trai > *, .cot-phai > * { animation: hien .5s cubic-bezier(.2,.8,.2,1) .08s both; } }
   .ba-buoc { display: none; }
@@ -301,6 +311,12 @@
     <span class="tc-mo"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Ngừng khoảng 2 giây là Bebyo tự dịch và đọc cho người kia. Không cần bấm gì.</span><span class="e">Put the phone between you and just talk. Pause for about 2 seconds and Bebyo translates and reads it out. No tapping needed.</span></span>
   </button>
 
+  <button type="button" class="the nut-ai-chinh" id="nut-ai-chinh" aria-pressed="false">
+    <span class="so">🧠</span>
+    <span><b><span class="v">AI lọc tiếng trên máy</span><span class="e">On-device AI filter</span></b><span><span class="v">Lọc ồn, tự nhận ra tiếng Việt hay tiếng Anh, không cần chạm. Chạy trên máy, không gửi âm thanh đi. Lần đầu tải khoảng 150 MB.</span><span class="e">Filters noise and tells Vietnamese from English by itself. Runs on this device. First use downloads about 150 MB.</span></span><br><span class="ai-tt" id="ai-trang-thai">Đang tắt</span></span>
+    <span class="cong-tac" aria-hidden="true"><i></i></span>
+  </button>
+
   <details class="tuy-chon">
     <summary><span class="v">Tùy chọn khác</span><span class="e">More options</span></summary>
     <button class="the" id="nut-bat-dau-bam" type="button">
@@ -320,7 +336,7 @@
   <div class="canh-bao an" id="khong-ho-tro"></div>
   <button class="nut-phu an" id="nut-bb-cu"><span class="v">Xem biên bản cuộc nói chuyện gần nhất</span><span class="e">View the last conversation record</span></button>
 
-  <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. <a href="gioi-thieu.html">Learn more about Bebyo</a></span></p>
+  <p class="ghi-chu"><span class="v">Bản dùng thử. Giọng nói được nhận bằng tính năng của trình duyệt (Google hoặc Apple xử lý), câu chữ được dịch qua dịch vụ MyMemory. Bebyo không lưu ghi âm; biên bản chỉ nằm trên điện thoại của bạn. Khi bật AI trên máy, âm thanh chỉ được xử lý ngay trên máy và xóa khi tắt trang. <a href="gioi-thieu.html">Tìm hiểu thêm về Bebyo</a></span><span class="e">Trial version. Speech is recognised by the browser (handled by Google or Apple) and text is translated by the MyMemory service. Bebyo keeps no recordings; the record stays on your phone. With on-device AI, audio is processed only on this device and cleared when you close the page. <a href="gioi-thieu.html">Learn more about Bebyo</a></span></p>
   </div>
 </main>
 
@@ -340,6 +356,7 @@
       <button id="nut-cach-nghe">🎙 Tự động</button>
       <button id="nut-doc" aria-pressed="true">🔊 Tự đọc</button>
       <button id="nut-cham" aria-pressed="false">🐢 Đọc chậm</button>
+      <button id="nut-ai" aria-pressed="false">🧠 AI tắt</button>
       <button id="nut-bien-ban">📄 Biên bản</button>
       <button id="nut-xoay" aria-label="Xoay nửa trên">⟳ Xoay</button>
     </div>

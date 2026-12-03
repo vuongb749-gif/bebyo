@@ -55,3 +55,10 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Thuật ngữ khi dịch tiếng Anh sang tiếng Việt dò cả mọi ngành; `SUA_EN_VI` sửa "cuốn sách màu hồng" thành "sổ hồng", "sách đỏ" thành "sổ đỏ".
 - Không thử bằng micro thật khi chưa được chủ dự án đồng ý: Edge chạy tự động vẫn nghe micro thật của máy, không nhận file âm thanh giả.
 - Máy tính (rộng từ 900px): giữ kiểu điện thoại nhưng trải ngang. Trang đầu hai cột (`.cot-trai` có ba bước `.ba-buoc`, `.cot-phai` có nút Trò chuyện); trên điện thoại hai lớp này là `display: contents` nên không đổi gì. Trò chuyện: thanh công cụ trên, hai cột Bạn · Tiếng Việt (trái) và Khách · English (phải) không lộn ngược, thanh nghe chung dưới cùng.
+
+## AI trên máy (03/12/2026, chủ dự án yêu cầu: tích hợp AI vào bản miễn phí, lọc âm thanh tốt hơn)
+- Công tắc "AI lọc tiếng trên máy" ở trang đầu (`#nut-ai-chinh`) và nút "🧠 AI" trên thanh công cụ; nhớ ở `bebyo-ai`. Mặc định tắt vì lần đầu tải khoảng 150 MB.
+- `ai-nghe.js` (worker): Whisper base fp16 (onnx-community, giấy phép MIT) qua transformers.js 4.3.2 từ jsdelivr, chạy trên chip đồ họa (WebGPU có shader-f16). Không có thì báo "chưa chạy AI nhanh được", không chạy bằng bộ xử lý thường (đo 6 giây trở lên một câu, quá chậm).
+- Micro thứ hai (getUserMedia: lọc ồn, khử vọng, tự cân âm lượng, cắt dưới 85 Hz) chạy song song với máy nghe của trình duyệt, giữ 30 giây gần nhất trong bộ nhớ (`aiLayDoan`). Mỗi câu: dịch trước, đồng thời AI nghe lại đoạn âm thanh. AI thấy nhầm tiếng thì: khách nói tiếng Anh thì dùng chữ AI ghi lại (`muc.ai`); người Việt nói lúc máy nghe tiếng Anh thì chuyển sang tiếng Việt và mời nói lại (AI ghi tiếng Việt còn kém). Đo trên máy chủ dự án: nhận tiếng khoảng 2 giây, ghi lại câu tiếng Anh khoảng 4 giây.
+- Chưa thử trên điện thoại thật: một số điện thoại không cho hai bên cùng nghe micro; khi đó `aiLayDoan` thấy im lặng, báo một lần và dùng cách nghe thường.
+- Kiểm tra: `bebyo.mjs` dùng hồ sơ trình duyệt `cong-cu/.ho-so-ai` (giữ bộ AI đã tải) và mẫu âm thanh `cong-cu/mau-am-thanh/` (nguồn trong NGUON.txt); móc thử `__bebyo.aiKiem`, `aiDoanThu`.
