@@ -33,3 +33,8 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 ## Giao diện (giống Bydeso)
 - Phông Be Vietnam Pro lưu tại chỗ trong `phong-chu/` (giấy phép SIL OFL), không gọi Google Fonts, nên chữ hiện ổn định cả khi mạng chậm.
 - Nền trắng sáng, họa tiết sóng âm vàng mờ `.nen-song` phía trên, chữ "Bebyo" nền vàng (`mark.bebyo`), chữ nhấn vàng đậm `#8a6100`, nút vàng `#fde47f` chữ đen có bóng nhẹ. Luôn giữ nền sáng kể cả khi trình duyệt bật chế độ tối (`color-scheme: only light`).
+
+## Tính năng học từ các ứng dụng dịch khác (03/12/2026)
+- Câu nói nhanh (`💬`): mỗi ngành trong `thuat-ngu.js` có `cau: [[tiếng Việt, tiếng Anh], ...]` đã dịch sẵn; bấm là hiện cho khách và đọc to, không cần mạng (`noiSan` trong app.js). Ngành khác Xã giao thì kèm cả câu Xã giao. Chỉ thêm câu đã dịch kỹ, không ghi số liệu hay pháp lý chưa chắc.
+- Phóng to (`⛶`): bản dịch hiện cả màn hình, quay về phía người nghe (`phongTo`).
+- Đọc chậm (`🐢`, lưu `bebyo-cham`, tốc độ x0,72) và Chép bản dịch (`📋`).

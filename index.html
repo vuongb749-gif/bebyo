@@ -79,8 +79,8 @@
   .mic:disabled { opacity: .35; }
   @keyframes dap { 50% { box-shadow: 0 0 0 8px rgba(21,128,61,.18); } }
   .thanh { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .thanh .nganh { font-weight: 700; font-size: 14px; padding: 0 6px; white-space: nowrap; }
-  .thanh button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 12px; font-size: 14px; white-space: nowrap; min-height: 40px; }
+  .thanh .nganh { font-weight: 700; font-size: 13px; padding: 0 4px; white-space: nowrap; }
+  .thanh button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 11px; font-size: 13.5px; white-space: nowrap; min-height: 40px; min-width: 40px; }
   .thanh .ket-thuc { margin-left: auto; background: var(--ink); color: #fff; border-color: var(--ink); }
 
   .hang { display: flex; gap: 8px; }
@@ -93,6 +93,20 @@
   .thanh button[aria-pressed="false"] { color: var(--ink2); text-decoration: line-through; }
   .nut-phu { width: 100%; margin-top: 10px; min-height: 48px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; }
   .thong-bao { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 9; max-width: 90vw; text-align: center; }
+
+  /* ===== Câu nói nhanh, phóng to, đọc chậm ===== */
+  #cau-nhanh { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 6; }
+  .cn-ghi { color: var(--ink2); font-size: 14px; margin: 8px 0 12px; }
+  .cn-ds { display: grid; gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .cn-ds button { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 14px; padding: 12px 14px; min-height: 56px; }
+  .cn-ds button b { display: block; font-weight: 600; }
+  .cn-ds button span { display: block; color: var(--ink2); font-size: 14px; margin-top: 2px; }
+  #phong-to { position: fixed; inset: 0; background: var(--bg); z-index: 8; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #phong-to.xoay .pt-khung { transform: rotate(180deg); }
+  .pt-chu { font-size: clamp(30px, 9vw, 64px); font-weight: 700; line-height: 1.2; text-align: center; margin: 0; letter-spacing: -.5px; }
+  .pt-ghi { text-align: center; color: var(--ink2); font-size: 15px; margin-top: 22px; }
+  #nut-cham[aria-pressed="false"] { text-decoration: none; color: var(--ink); }
+  #nut-cham[aria-pressed="true"] { background: var(--vang); border-color: var(--vang); }
 
   /* ===== Biên bản ===== */
   #bien-ban { position: fixed; inset: 0; background: rgba(20,20,20,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
@@ -169,10 +183,12 @@
   </div>
   <div class="thanh">
     <span class="nganh" id="ten-nganh"></span>
-    <button id="nut-bien-ban">Biên bản</button>
+    <button id="nut-bien-ban" aria-label="Biên bản">📄</button>
     <button id="nut-cach-nghe">🎙 Tự động</button>
+    <button id="nut-cau-nhanh">💬 Câu nhanh</button>
     <button id="nut-doc" aria-pressed="true">🔊 Tự đọc</button>
-    <button id="nut-xoay" aria-label="Xoay nửa trên">⟳ Xoay</button>
+    <button id="nut-cham" aria-pressed="false" aria-label="Đọc chậm">🐢 Chậm</button>
+    <button id="nut-xoay" aria-label="Xoay nửa trên">⟳</button>
     <button class="ket-thuc" id="nut-ket-thuc">Kết thúc</button>
   </div>
   <div class="nua duoi" lang="vi">
@@ -194,6 +210,22 @@
       <button class="rong" id="bb-loi">Tải danh sách câu dịch sai</button>
     </div>
   </div>
+</div>
+
+<!-- ===== Câu nói nhanh ===== -->
+<div id="cau-nhanh" class="an" role="dialog" aria-modal="true" aria-label="Câu nói nhanh">
+  <div class="hop">
+    <div class="hop-dau"><b>💬 Câu nói nhanh</b><button id="dong-cn" aria-label="Đóng">✕</button></div>
+    <div class="hop-than">
+      <p class="cn-ghi">Bấm một câu: bản tiếng Anh hiện cho khách và được đọc to ngay, không cần mạng.</p>
+      <div id="cn-ds" class="cn-ds"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Phóng to cho người nghe xem ===== -->
+<div id="phong-to" class="an" role="dialog" aria-modal="true" aria-label="Phóng to">
+  <div class="pt-khung"><p class="pt-chu" id="pt-chu"></p><p class="pt-ghi" id="pt-ghi"></p></div>
 </div>
 
 <script src="thuat-ngu.js"></script>
