@@ -257,8 +257,8 @@
     if (tt === 'dung') { chu = 'Đã tạm dừng · Paused'; phu = 'Chạm để nghe tiếp · Tap to resume'; }
     else if (tt === 'dich') { chu = 'Đang dịch… · Translating…'; phu = ''; }
     else if (tt === 'doc') { chu = b === 'vi' ? 'Đang đọc cho khách…' : 'Đang đọc tiếng Việt…'; phu = 'Reading it out'; }
-    else if (b === 'vi') { chu = 'Đang nghe tiếng Việt…'; phu = 'Khách nói tiếng Anh, máy tự nhận ra · Just speak English'; }
-    else { chu = 'Listening for English…'; phu = 'Nói tiếng Việt, máy tự chuyển lại'; }
+    else if (b === 'vi') { chu = 'Đang nghe tiếng Việt…'; phu = 'Khách nói: chạm EN hoặc phía khách · Guest: tap EN'; }
+    else { chu = 'Listening for English…'; phu = 'Bạn nói tiếng Việt: chạm VI hoặc phía mình'; }
     tn.className = 'thanh-nghe ' + tt + ' ben-' + b;
     $('tn-hinh').innerHTML = tt === 'nghe' ? '<i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : MIC_SVG;
     $('tn-chu').textContent = chu;
@@ -432,6 +432,19 @@
     x.onclick = function () { if (coDocTo && !dangDoc) speechSynthesis.cancel(); batTuDong(x.dataset.nghe); };
   });
 
+  // Chạm vào phía của mình (nửa màn hình hoặc cột trên máy tính) để máy nghe đúng tiếng của mình.
+  // Máy nghe miễn phí mỗi lúc chỉ nghe một thứ tiếng: nghe nhầm tiếng thì ra câu vô nghĩa mà vẫn báo chắc chắn,
+  // nên cần cách chọn nhanh, chọn một lần là giữ cho tới khi đổi (03/12/2026).
+  document.querySelectorAll('#noi-chuyen .nua').forEach(function (n) {
+    n.addEventListener('click', function (e) {
+      if (cheDoNghe !== 'tu-dong' || e.target.closest('button, input, form, a')) return;
+      var b = n.classList.contains('tren') ? 'en' : 'vi';
+      if (tuDong.bat && tuDong.ben === b) return;
+      if (coDocTo && !dangDoc) speechSynthesis.cancel();
+      batTuDong(b);
+    });
+  });
+
   function doiCachNghe(moi) {
     if (moi === cheDoNghe) return;
     tuDong.bat = false; bam.dung = true; dungNghe(true); dangNghe = null;
@@ -453,9 +466,12 @@
   /* ===== Thuật ngữ ===== */
   function chuThuong(s) { return s.toLocaleLowerCase('vi'); }
   function thoat(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-  function cacThuatNgu() {
-    var ds = [];
-    NGANH[trangThai.nganh].terms.forEach(function (t) {
+  function cacThuatNgu(tatCa) {
+    var ds = [], nguon = [];
+    // Tiếng Anh sang tiếng Việt: thuật ngữ tiếng Anh ít nhầm nghĩa nên dò cả mọi ngành (khách hỏi "pink book" ở chủ đề nào cũng phải ra "sổ hồng").
+    if (tatCa) Object.keys(NGANH).forEach(function (k) { nguon = nguon.concat(NGANH[k].terms || []); });
+    else nguon = NGANH[trangThai.nganh].terms;
+    nguon.forEach(function (t) {
       var vis = t[0].split('|');
       vis.forEach(function (vi) { ds.push({ vi: vi, viChinh: vis[0], en: t[1], ghiChu: t[2] }); });
     });
@@ -463,7 +479,7 @@
   }
   function timThuatNgu(cau, tu) {
     var thap = chuThuong(cau), gap = [], daGap = {};
-    cacThuatNgu().forEach(function (t) {
+    cacThuatNgu(tu === 'en').forEach(function (t) {
       var khoa = tu === 'vi' ? t.vi : t.en;
       if (!khoa || daGap[t.en]) return;
       var re = new RegExp('(^|[^\\p{L}])' + thoat(chuThuong(khoa)) + '(?=$|[^\\p{L}])', 'u');
@@ -571,6 +587,16 @@
     });
   }
 
+  // Máy dịch đôi khi dịch từng chữ thuật ngữ tiếng Anh ("pink book" thành "cuốn sách màu hồng"): sửa về cách gọi chuẩn.
+  var SUA_EN_VI = [
+    [/pink book/i, /(cuốn |quyển )?(sách|sổ) (màu )?hồng/gi, 'sổ hồng'],
+    [/red book/i, /(cuốn |quyển )?(sách|sổ) (màu )?đỏ/gi, 'sổ đỏ']
+  ];
+  function suaThuatNguVi(goc, kq) {
+    SUA_EN_VI.forEach(function (x) { if (x[0].test(goc)) kq = kq.replace(x[1], function (m) { return /^[A-ZĐ]/.test(m) ? x[2].charAt(0).toUpperCase() + x[2].slice(1) : x[2]; }); });
+    return kq;
+  }
+
   /* ===== Agent kiểm lỗi ===== */
   /* Đọc các con số trong câu ra giá trị thật để so sánh hai bên:
      "2 tỷ 5" = "2,5 tỷ" = "2.5 billion" = 2500000000; "15 nghìn" = "15,000"; "1.500.000" = "1,500,000". */
@@ -634,6 +660,7 @@
     dangDich = true; datNutMic();
     // Trả về khi đã dịch xong và đọc xong, để chế độ tự động biết lúc nào nghe tiếp.
     return dich(thayThuatNgu(goc, tu, gap), tu, den).then(function (kq) {
+      if (tu === 'en') kq = suaThuatNguVi(goc, kq);
       muc.dich = kq;
       muc.loi = kiemLoi(goc, kq, tu, gap);
       bienBan.push(muc);
