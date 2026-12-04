@@ -333,7 +333,7 @@
   <div class="cot-trai">
     <p class="nhan-tren"><i></i><span class="v">Phiên dịch Việt ⇄ Anh bằng giọng nói</span><span class="e">Vietnamese ⇄ English voice interpreter</span></p>
     <h1 class="tieu-de"><span class="v">Bạn nói tiếng Việt,<br><mark>khách nghe <span class="nw">tiếng Anh.</span></mark></span><span class="e">You speak English,<br><mark>they hear Vietnamese.</mark></span></h1>
-    <p class="gioi-thieu"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Bebyo nhận ra ai đang nói, dịch và đọc to cho người kia, dùng đúng thuật ngữ của ngành bạn.</span><span class="e">Put the phone between you and just talk. Bebyo knows who is speaking, translates and reads it out, with the right terms for your field.</span></p>
+    <p class="gioi-thieu"><span class="v">Đặt điện thoại giữa hai người và cứ nói tự nhiên. Bebyo nhận ra ai đang nói, dịch ngay cho người kia, dùng đúng thuật ngữ của ngành bạn.</span><span class="e">Put the phone between you and just talk. Bebyo knows who is speaking and translates right away, with the right terms for your field.</span></p>
     <div class="mo-trinh-duyet an" id="mo-trinh-duyet" role="alert"></div>
 
     <div class="muc-ten"><h2><span class="v">Chọn chủ đề</span><span class="e">Pick a topic</span></h2><span><span class="v">Thuật ngữ dịch đúng ngành</span><span class="e">Field-specific terms</span></span></div>
@@ -343,7 +343,7 @@
     <ol class="ba-buoc">
       <li><span><b><span class="v">Đặt máy giữa hai người</span><span class="e">Put it between you</span></b><span class="v">Nửa trên quay về phía khách, nửa dưới về phía bạn.</span><span class="e">The top half faces the guest, the bottom half faces you.</span></span></li>
       <li><span><b><span class="v">Cứ nói tự nhiên</span><span class="e">Just talk</span></b><span class="v">Chen "ok, hello" vào câu tiếng Việt cũng được.</span><span class="e">Mixing in a few words of the other language is fine.</span></span></li>
-      <li><span><b><span class="v">Ngừng khoảng 1 giây</span><span class="e">Pause for a second</span></b><span class="v">Bebyo dịch, hiện chữ và đọc to cho người kia.</span><span class="e">Bebyo translates, shows and reads it out.</span></span></li>
+      <li><span><b><span class="v">Ngừng khoảng 1 giây</span><span class="e">Pause for a second</span></b><span class="v">Bebyo dịch và hiện chữ cho người kia, đọc to nếu bạn bật.</span><span class="e">Bebyo translates and shows it, and reads it out if you turn that on.</span></span></li>
     </ol>
   </div>
 
@@ -425,10 +425,11 @@
       </div>
       <p class="cd-ghi">Tiếng Anh chỉ có "I" và "you". Bebyo đổi cách xưng hô và bỏ "dạ, ạ, nhé, anh ơi" trước khi dịch, để bản tiếng Anh gọn và đúng kiểu nói chuyên nghiệp.</p>
       <p class="cd-nhom">Đọc và nghe</p>
-      <button class="cd-muc" id="nut-doc" type="button" aria-pressed="true"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span><b>Tự đọc to bản dịch</b><span class="mo">Tắt thì chỉ hiện chữ, máy không phát âm thanh</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
+      <button class="cd-muc" id="nut-doc" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span><b>Tự đọc to bản dịch</b><span class="mo">Mặc định tắt: chỉ hiện chữ, máy không phát âm thanh. Bật để máy đọc bản dịch cho người kia.</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
       <button class="cd-muc" id="nut-cham" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l-4-4"/></svg></span><span><b>Đọc chậm</b><span class="mo">Cho người nghe chưa quen giọng</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
       <button class="cd-muc" id="nut-cach-nghe" type="button"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></span><span><b>Cách nghe</b><span class="mo">Tự động nghe liên tục, hoặc bấm để nói</span></span><span class="gt">Tự động</span></button>
       <button class="cd-muc" id="nut-ai" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span><b>AI lọc tiếng trên máy</b><span class="mo gt-ai">Đang tắt</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
+      <button class="cd-muc" id="nut-bo-may" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg></span><span><b>Dịch trên máy, không giới hạn</b><span class="mo">Hết lượt dịch qua mạng thì tự dùng, mất mạng vẫn dịch. Tải một lần khoảng 320 MB.</span></span><span class="gt">Tự tải khi cần</span></button>
       <button class="cd-muc" id="nut-xoay" type="button" aria-pressed="true"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg></span><span><b>Xoay nửa trên về phía khách</b><span class="mo">Khi hai người ngồi đối diện</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
     </div>
   </div>
@@ -453,7 +454,7 @@
   <div class="hop">
     <div class="hop-dau"><b>Câu nói nhanh</b><button id="dong-cn" type="button" aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hop-than">
-      <p class="cn-ghi">Bấm một câu: bản tiếng Anh hiện cho khách và được đọc to ngay, không cần mạng.</p>
+      <p class="cn-ghi">Bấm một câu: bản tiếng Anh hiện ngay cho khách, không cần mạng (đọc to nếu bật Tự đọc trong Cài đặt).</p>
       <div id="cn-ds" class="cn-ds"></div>
     </div>
   </div>
