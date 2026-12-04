@@ -1809,7 +1809,16 @@
   // Hôm nay đã hết lượt dịch qua mạng: tải sẵn bộ dịch trên máy ngay khi mở Bebyo (Wi-Fi, hoặc máy này đã tải rồi).
   if (mmHetLuot() && duocTaiBoMay()) bmTai().catch(function () {});
   // Cài ra màn hình chính điện thoại như một ứng dụng.
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+    // Vừa có bản mới (máy đã có bản cũ): đang ở trang đầu, không mở hộp nào, thì tải lại một lần để chạy ngay bản mới
+    // (chủ dự án thử ngay sau khi đẩy lên mà vẫn gặp bản cũ, 04/12/2026). Đang nói chuyện thì để lần mở sau.
+    var coBanCu = !!navigator.serviceWorker.controller, daTaiLai = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!coBanCu || daTaiLai || !$('noi-chuyen').classList.contains('an') || document.querySelector('.lop:not(.an)')) return;
+      daTaiLai = true; location.reload();
+    });
+  }
   (function () {
     var ua = navigator.userAgent, trongApp = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|; wv\)/i.test(ua);
     if (!trongApp && NhanGiong) return;

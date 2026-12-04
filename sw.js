@@ -1,6 +1,6 @@
 /* Bebyo: cho phép cài ra màn hình chính và mở được khi mạng chập chờn.
    Luôn lấy bản mới trên mạng trước; chỉ khi mất mạng mới dùng bản đã lưu. Không lưu giọng nói hay biên bản ở đây. */
-var KHO = 'bebyo-v6';
+var KHO = 'bebyo-v7';
 var CO_BAN = ['./', 'index.html', 'app.js', 'thuat-ngu.js', 'goi-y.js', 'dich-may.js', 'phong-chu/be-vietnam-pro.css', 'bieu-tuong-192.png'];
 // Thư viện chạy bộ dịch trên máy (bản cố định, không đổi): lưu lại một lần để mất mạng vẫn dịch được.
 // Tên kho không bắt đầu bằng "bebyo-" để không bị xóa khi Bebyo lên bản mới. Bộ dịch (khoảng 320 MB) do thư viện tự lưu.
@@ -24,7 +24,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (u.origin !== location.origin) return; // dịch, bộ AI: đi thẳng, không qua đây
-  e.respondWith(fetch(e.request).then(function (r) {
+  // Luôn hỏi lại máy chủ (GitHub Pages cho trình duyệt giữ file 10 phút): vừa đẩy bản mới lên là mở ra có ngay.
+  // File không đổi thì máy chủ chỉ trả lời "vẫn vậy" (304), rất nhẹ.
+  var yc; try { yc = new Request(e.request, { cache: 'no-cache' }); } catch (x) { yc = e.request; }
+  e.respondWith(fetch(yc).then(function (r) {
     if (r.ok) { var ban = r.clone(); caches.open(KHO).then(function (c) { c.put(e.request, ban); }); }
     return r;
   }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); }));
