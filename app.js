@@ -121,8 +121,6 @@
     moiCuoc();
     datNutMic();
     giuManHinh(true);
-    // Hôm nay đã hết lượt dịch qua mạng: tải ngay bộ dịch trên máy để nói chuyện không bị ngắt.
-    if (mmHetLuot() && BM.trangThai === 'chua' && duocTaiBoMay()) bmTai().catch(function () {});
     // Chế độ tự động: bắt đầu nghe tiếng Việt ngay.
     if (NhanGiong && cheDoNghe === 'tu-dong') { batTuDong('vi'); if (AI.bat) { aiTaiBoNao(); aiMoMicro(); } }
     aiBaoTrangThai();
@@ -1074,7 +1072,7 @@
   };
   $('nut-ai-chinh').onclick = function () { aiBat(AI.trangThai === 'loi' ? true : !AI.bat); };
   $('nut-bo-may').onclick = function () {
-    if (BM.trangThai === 'san') { thongBao('Bộ dịch trên máy đang sẵn sàng: hết lượt dịch qua mạng thì tự dùng'); return; }
+    if (BM.trangThai === 'san') { thongBao('Bộ dịch trên máy đang sẵn sàng: mất mạng thì tự dùng'); return; }
     if (BM.trangThai === 'loi') BM.hong = 0;
     thongBao(BM.trangThai === 'tai' ? 'Đang tải bộ dịch trên máy ' + BM.phan + '%' : 'Đang tải bộ dịch trên máy (một lần, khoảng ' + BM.mb + ' MB). Xong là dịch không giới hạn.');
     ghi('bebyo-bm-cho-tai', true);
@@ -1286,6 +1284,29 @@
     });
   }
 
+  /* Dịch chính (04/12/2026): Google dịch qua mạng, trả lời khoảng 0,2 giây (MyMemory khoảng 1,1–1,4 giây).
+     Chủ dự án: thanh "Đang dịch…" còn quá chậm, cần mạng cũng được. */
+  // Google hỏng gần đây (có mạng chặn kiểu kết nối nhanh của Google): một phút sau đó hỏi Google và MyMemory cùng lúc.
+  var ggHong = 0;
+  // Google dịch sai cách nói gọn số tiền ("3 tỷ 2" ra "3 billion 2", "50 triệu" ra "50 million" thiếu VND): viết lại cho rõ trước khi gửi.
+  function tienRoVi(s) {
+    return s.replace(new RegExp(SO_VB + '\\s*(tỷ|tỉ|triệu)\\s*(\\d{1,3})(?!\\d|[.,]\\d)(?!\\s*(?:tỷ|tỉ|triệu|nghìn|ngàn|trăm)(?![\\p{L}]))' + KHONG_TIEN, 'giu'), function (m, a, u, b) { return a + ',' + b + ' ' + u; })
+      .replace(new RegExp(SO_VB + '\\s*(tỷ|tỉ|triệu)(?![\\p{L}])' + KHONG_TIEN + '(?!\\s*(?:\\d|đồng|vnđ|vnd|đ|đô|usd)(?![\\p{L}]))', 'giu'), function (m) { return m + ' đồng'; });
+  }
+  function dichGoogle(doan, tu, den) {
+    if (tu === 'vi') doan = tienRoVi(doan);
+    var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=' + tu + '&tl=' + den + '&q=' + encodeURIComponent(doan), t0 = performance.now();
+    return layCoHen(url, henCho('gg', 4000, 1500)).then(function (r) {
+      if (!r.ok) throw new Error('gg-' + r.status);
+      return r.json();
+    }).catch(function (e) { ggHong = Date.now(); throw e; }).then(function (j) {
+      var kq = j && Array.isArray(j[0]) ? j[0].map(function (x) { return x && x[0] || ''; }).join('') : '';
+      if (!kq.trim()) throw new Error('trong');
+      ghiToc('gg', performance.now() - t0);
+      return kq.trim();
+    });
+  }
+
   // Dự phòng: bộ dịch có sẵn trong Chrome máy tính (chạy ngay trên máy, miễn phí, không cần mạng).
   var boDichMay = {};
   function voiHen(p, ms) {
@@ -1312,7 +1333,7 @@
   function bmBao() {
     var n = $('nut-bo-may');
     if (n) {
-      n.querySelector('.gt').textContent = BM.trangThai === 'san' ? 'Sẵn sàng' : BM.trangThai === 'tai' ? 'Đang tải ' + BM.phan + '%' : BM.trangThai === 'loi' ? 'Chưa chạy được' : 'Tự tải khi cần';
+      n.querySelector('.gt').textContent = BM.trangThai === 'san' ? 'Sẵn sàng' : BM.trangThai === 'tai' ? 'Đang tải ' + BM.phan + '%' : BM.trangThai === 'loi' ? 'Chưa chạy được' : 'Bấm để tải';
       n.setAttribute('aria-pressed', String(BM.trangThai === 'san'));
     }
     if (BM.trangThai === 'tai') document.querySelectorAll('.dang-dich').forEach(function (x) {
@@ -1379,14 +1400,12 @@
     });
   }
   function mangThoaiMai() { var c = navigator.connection; return !c || (!c.saveData && c.type !== 'cellular'); }
-  // Tự tải bộ dịch trên máy khi: đang dùng Wi-Fi (hay mạng không tính dung lượng), đã tải trên máy này rồi (lấy lại từ bộ nhớ máy),
-  // hoặc người dùng đã bấm đồng ý tải. Đang dùng dữ liệu di động thì hỏi trước (khoảng 320 MB).
-  function duocTaiBoMay() { return BM.trangThai !== 'loi' && (BM.trangThai !== 'chua' || mangThoaiMai() || doc('bebyo-bm-da-tai', false) || doc('bebyo-bm-cho-tai', false)); }
+  // Chỉ dùng bộ dịch trên máy khi người dùng đã tự bấm tải trong Cài đặt (04/12/2026: Bebyo dịch qua mạng, không tự tải 320 MB nữa,
+  // tải ngầm làm nghẽn mạng đúng lúc cần dịch nhanh).
+  function duocTaiBoMay() { return BM.trangThai !== 'loi' && (BM.trangThai !== 'chua' || doc('bebyo-bm-da-tai', false) || doc('bebyo-bm-cho-tai', false)); }
   function demChuMM(n) {
     var d = doc('bebyo-mm-chu', {}); if (d.ngay !== homNay()) d = { ngay: homNay(), chu: 0 };
     d.chu += n; ghi('bebyo-mm-chu', d);
-    // Đã dùng quá nửa lượt miễn phí trong ngày (khoảng 5.000 chữ): tải sẵn bộ dịch trên máy để không bị ngắt khi hết lượt.
-    if (d.chu > 2500 && BM.trangThai === 'chua' && mangThoaiMai()) bmTai().catch(function () {});
   }
 
   // Dịch chính: Microsoft Azure Translator qua máy chủ nhỏ của Bebyo trên Cloudflare (chìa khóa nằm trên máy chủ,
@@ -1440,17 +1459,16 @@
     return chayDua(function () { return dichAzure(doan, tu, den); }, function () { return dichMienPhi(doan, tu, den); }, henHoiThem('azure', 1500));
   }
   function dichMienPhi(doan, tu, den) {
-    // Hết lượt qua mạng: dịch trên máy, không giới hạn (tải bộ dịch nếu chưa có).
-    if (mmHetLuot()) return dichNoiBo(doan, tu, den, duocTaiBoMay()).catch(function () { throw loiHetLuot(); });
-    var mot = function () {
-      return dichMyMemory(doan, tu, den).catch(function (e) {
-        if (e.hetLuot) { ghi('bebyo-het-luot', homNay()); if (BM.trangThai === 'chua' && duocTaiBoMay()) bmTai().catch(function () {}); }
-        throw e;
-      });
+    var mm = function () {
+      if (mmHetLuot()) return Promise.reject(loiHetLuot());
+      return dichMyMemory(doan, tu, den).catch(function (e) { if (e.hetLuot) ghi('bebyo-het-luot', homNay()); throw e; });
     };
-    // Hỏi dịch vụ miễn phí; chậm bất thường hay lỗi thì hỏi lại; vẫn không được thì dịch trên máy.
-    return chayDua(mot, function () { return mmHetLuot() ? Promise.reject(loiHetLuot()) : choGiay(150).then(mot); }, henHoiThem('mm', 1500))
-      .catch(function (e) { return dichNoiBo(doan, tu, den, !!(e && e.hetLuot) && duocTaiBoMay()).catch(function () { throw e; }); });
+    var gg = function () { return dichGoogle(doan, tu, den); };
+    // Hỏi Google trước; quá chậm so với thường lệ hay lỗi thì hỏi thêm MyMemory, bên nào trả lời trước dùng bên đó.
+    // Cả hai không được thì hỏi lại Google một lần, rồi mới tới bộ dịch trên máy (chỉ khi có sẵn).
+    return chayDua(gg, mm, Date.now() - ggHong < 60000 ? 0 : henHoiThem('gg', 900))
+      .catch(function (e) { return choGiay(200).then(gg).catch(function () { throw e; }); })
+      .catch(function (e) { return dichNoiBo(doan, tu, den, duocTaiBoMay()).catch(function () { throw e; }); });
   }
 
   var dangDichDo = {};
@@ -1466,10 +1484,8 @@
   }
   function dich0(cau, tu, den, khoa) {
     if (navigator.onLine === false) return dichNoiBo(cau, tu, den, false).catch(function () { throw new Error('mat-mang'); });
-    var doan = chiaDoan(cau, 450), kq = [];
-    return doan.reduce(function (p, d) {
-      return p.then(function () { return dichMotDoan(d, tu, den).then(function (x) { kq.push(x); }); });
-    }, Promise.resolve()).then(function () {
+    // Câu dài: dịch các đoạn cùng lúc (trước đây lần lượt từng đoạn).
+    return Promise.all(chiaDoan(cau, 450).map(function (d) { return dichMotDoan(d, tu, den); })).then(function (kq) {
       var x = kq.join(' ').replace(/\s+/g, ' ').trim();
       nhoLai(khoa, x); return x;
     });
@@ -1806,8 +1822,8 @@
   aiBaoTrangThai();
   if (AI.bat) aiTaiBoNao();
   bmBao();
-  // Hôm nay đã hết lượt dịch qua mạng: tải sẵn bộ dịch trên máy ngay khi mở Bebyo (Wi-Fi, hoặc máy này đã tải rồi).
-  if (mmHetLuot() && duocTaiBoMay()) bmTai().catch(function () {});
+  // Máy này đã tải bộ dịch trên máy (người dùng tự bấm trong Cài đặt): mở lại sẵn để dự phòng khi mất mạng.
+  if (doc('bebyo-bm-da-tai', false) && duocTaiBoMay()) bmTai().catch(function () {});
   // Cài ra màn hình chính điện thoại như một ứng dụng.
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
