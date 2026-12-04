@@ -117,3 +117,29 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - **Giới hạn còn lại**: Android tắt máy nghe sau mỗi câu, nên ngừng suy nghĩ quá khoảng 0,75 giây có thể mất chữ đầu sau chỗ ngừng. Giai đoạn 2 (nghe liên tục qua dịch vụ trả phí) mới hết hẳn.
 - **Tìm kiếm Google**: `index.html` có mô tả, Open Graph, JSON-LD `WebApplication` (giá 0, không ghi đánh giá tự bịa), canonical. `gioi-thieu.html` và `chinh-sach.html` có mô tả và canonical. `sitemap.xml` liệt kê ba trang; thêm trang mới thì thêm vào đây. Không dùng `robots.txt`: trang nằm ở thư mục con `/bebyo/` nên máy tìm kiếm không đọc. Gửi sitemap trong Google Search Console phải do chủ dự án làm bằng tài khoản của mình.
 - **Xem nhanh giao diện**: `node C:\Projects\bebyo-ghi-chu\cong-cu\xem-nhanh.mjs <thư mục>` chụp phần đang thấy của trang đầu trên điện thoại (trên cùng, cuộn, cuối) và máy tính. Ảnh chụp cả trang của `bebyo.mjs` vẽ nút dính sai chỗ, đừng dựa vào đó để xem nút dính.
+
+## Dịch không giới hạn, tự nhận diện, gợi ý trả lời (04/12/2026, chủ dự án: mở ngay bản miễn phí không giới hạn; tự nhận diện là quan trọng nhất; tư vấn trôi chảy, mềm mại)
+- **Bộ dịch trên máy** (`dich-may.js`, chạy trong worker): envit5 của VietAI (`huuquyet/envit5-translation`, khóa phiên bản `65be5275a7a47cfe74d16223e24c3b6aec7d6882`, bản q8, khoảng 320 MB, giấy phép OpenRAIL-M), thư viện transformers.js 4.3.2 (WASM), câu đưa vào có tiền tố "vi: " hay "en: ".
+  - Thứ tự dịch: Azure → MyMemory → bộ dịch có sẵn của Chrome → bộ dịch trên máy (`dichNoiBo`, `dichBoMay`).
+  - Tự tải khi hết lượt MyMemory hôm nay mà đang dùng Wi-Fi (`mangThoaiMai`), khi đã tải trên máy này (`bebyo-bm-da-tai`), hoặc khi người dùng bấm "Tải bộ dịch trên máy" (`bebyo-bm-cho-tai`). Dùng quá nửa lượt MyMemory trong ngày thì tải sẵn khi có Wi-Fi (`demChuMM`). Dữ liệu di động thì chỉ tải khi người dùng bấm.
+  - `baoVe` / `traLai`: thay số tiền, tên riêng (Zalo, WhatsApp...), email, số điện thoại bằng [1], [2]... rồi trả lại giá trị đã viết sẵn bằng ngôn ngữ đích. Thuật ngữ KHÔNG giữ chỗ (đã thử: câu dịch cứng, sai ngữ pháp). Bộ dịch làm mất chỗ giữ thì dịch lại với giá trị viết thẳng vào câu. `gonBoMay` gộp "two - bedroom", "9: 00".
+  - `sw.js` lưu thư viện (`thu-vien-dich-1`); mô hình do thư viện tự lưu. `chinh-sach.html` có dòng bộ dịch trên máy.
+  - Bài thử trong `bebyo.mjs` dùng hồ sơ trình duyệt riêng `.ho-so-ai` để giữ bộ dịch đã tải. Mặc định `bebyo.mjs` dùng bộ dịch giả (không tốn lượt MyMemory thật của chủ dự án); `BEBYO_DICH_THAT=1` để dịch thật.
+- **Tự đọc to mặc định TẮT** (`bebyo-doc-to`, chủ dự án chọn "tắt"): chỉ hiện chữ, bật trong Cài đặt.
+- **Đoán lượt theo nội dung câu** (`tinHieuLuot`, `benDoan`, `nhipCho`, `choDoiBen`):
+  - 'trao' (câu hỏi: "căn này còn không ạ", "giá bao nhiêu", "để ở hay để đầu tư ạ", "How much is it"): nghe người kia ngay, nhịp chờ tối đa 0,6 giây. Người Việt hỏi khi đang tắt tự đọc thì chuyển sang nghe khách luôn.
+  - 'tiep' (bỏ lửng: "... và", "... thì", "thứ nhất là", "and", "because", dấu phẩy cuối): chờ người đó nói tiếp (tối thiểu 1,8 giây; tắt tự đọc thì 3 giây). Khách bỏ lửng rồi im 3,5 giây thì về nghe tiếng Việt.
+  - Câu thường: theo nhịp hai người đã nói trong cuộc (như cũ). Máy nghe không có dấu câu nên dò chữ ở cuối câu.
+  - Thử nhanh không cần trình duyệt: `node C:\Projects\bebyo-ghi-chu\cong-cu\thu-luot.cjs` (49 câu mẫu).
+- **Tự nhận chủ đề khi chưa chọn** (để "Xã giao"): dò thuật ngữ tiếng Việt của mọi chủ đề, trừ các cách nói trong `CHI_TRONG_NGANH` (giỏ hàng, hóa đơn, sau ăn, hướng đông nam...) vốn chỉ là thuật ngữ trong đúng chủ đề. `chuDeCuoc` đếm thuật ngữ hai bên đã nói (12 câu gần nhất) để nhận chủ đề, hiện "Tự nhận: Bất động sản" trên đầu nửa màn hình người Việt, và dùng câu nói nhanh, gợi ý, các cách nói riêng của chủ đề đó.
+- **Gợi ý trả lời** (`goi-y.js`, `cacGoiY`, `veGoiY`):
+  - Khách nói xong, dưới bản dịch bên người Việt hiện 2 đến 3 câu trả lời dịch sẵn; bấm là khách thấy bản tiếng Anh ngay (đọc to nếu bật), không cần mạng. Câu cũ tự ẩn, bấm một câu thì mọi gợi ý biến mất.
+  - Nhận chuyện khách nói qua mẫu chữ `y` (thứ tự là ưu tiên: chưa hiểu → chuyện chính → chào, cảm ơn, tạm biệt); không rõ chuyện mà là câu hỏi thì câu nối `hoi`, kể chuyện thì câu đáp `nghe`.
+  - Lúc bắt đầu có "Mở lời nhanh" (`veMoLoi`). Câu viết theo xưng "em, anh chị"; chọn "tôi, bạn" thì `theoXungHo` đổi khi hiện.
+  - Chỉ viết câu đúng ở mọi nơi (hẹn gửi tài liệu, hỏi lại, xếp lịch), không hứa điều cụ thể của dự án, phòng khám. Không dùng "nhìn lùi" `(?<=` trong mẫu chữ (iPhone cũ hỏng cả file).
+  - Thử nhanh: `node C:\Projects\bebyo-ghi-chu\cong-cu\thu-goi-y.cjs`.
+  - Cách hiện: một hàng ngang vuốt sang (`.goi-y-ds`), câu sau ló ra một phần; máy dùng chuột thì xuống dòng hiện đủ. Nửa màn hình điện thoại thấp, xếp dọc thì gợi ý bị khuất (đã thử). `veGoiY` cuộn cho thấy hàng gợi ý nhưng không đẩy đầu câu dịch ra khỏi khung.
+- **Kiểm con số** (`giaTri(s, laBanDich)`, `kiemLoi`): ở bản dịch đọc cả số viết bằng chữ tiếng Việt ("hai phòng ngủ", "ba tỷ", "tầng mười hai": `RE_SO_VI`, `RE_SO_VI_SAU`), chỉ khi đứng cạnh từ chỉ đơn vị đếm ("năm nay", "ba mẹ" không phải số). Ở câu gốc, "one" chỉ là số khi đứng trước từ chỉ số lượng (`RE_ONE`), vì "which one", "this one" rất hay gặp; số 0 bỏ qua. Không đọc chữ số tiếng Việt ở câu gốc ("hai lần" dịch thành "twice" sẽ báo nhầm). Thử nhanh: `node C:\Projects\bebyo-ghi-chu\cong-cu\thu-so.cjs`.
+- **Câu bấm sẵn khi tắt tự đọc**: bấm xong thì nghe luôn người được đoán sẽ đáp (câu hỏi thì nghe khách ngay).
+- **Chữ mượn tiếng Anh bị máy nghe ghi theo cách đọc** (`PHAT_AM`): "viu" → view, "sóp hao" → shophouse, "da lô" → Zalo, "oát sáp" → WhatsApp, "im pờ lăng" → implant... Chỉ thêm cách ghi không phải chữ tiếng Việt có nghĩa.
+

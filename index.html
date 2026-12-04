@@ -169,6 +169,21 @@
   .tin .nut-nho svg.i { width: 15px; height: 15px; }
   .tin .nut-nho.da-bao { color: var(--do); border-color: var(--do); }
   .dong > .tin:not(:last-child) .nut-nho, .dong > .tin:not(:last-child) .nut-hang { display: none; }
+  /* Gợi ý trả lời và câu mở lời: bấm là khách thấy bản tiếng Anh ngay (04/12/2026). */
+  /* Gợi ý trả lời: một hàng ngang vuốt sang được, câu sau ló ra một phần để biết còn câu nữa (nửa màn hình điện thoại thấp, xếp dọc sẽ khuất). */
+  .goi-y { margin-top: 10px; }
+  .goi-y-nhan { display: block; font-size: 13px; font-weight: 600; color: var(--vang-chu); letter-spacing: 0; margin-bottom: 6px; }
+  .goi-y-ds { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
+  .goi-y-ds::-webkit-scrollbar { display: none; }
+  .goi-y button { flex: 0 0 auto; max-width: min(78%, 320px); scroll-snap-align: start; font: inherit; font-size: 14px; font-weight: 500; line-height: 1.35; letter-spacing: 0; text-align: left; color: var(--ink); background: var(--vang2); border: 1px solid #efd97a; border-radius: 12px; padding: 8px 12px; min-height: 44px; cursor: pointer; }
+  .goi-y button:active { transform: scale(.98); }
+  .goi-y-mo { margin: 14px auto 0; }
+  .goi-y-mo .goi-y-nhan { text-align: center; }
+  .goi-y-mo .goi-y-ds { flex-direction: column; align-items: center; overflow: visible; }
+  .goi-y-mo button { max-width: 100%; }
+  /* Máy tính dùng chuột: khó vuốt ngang, nên xuống dòng cho thấy hết gợi ý. */
+  @media (hover: hover) and (pointer: fine) { .goi-y-ds { flex-wrap: wrap; overflow: visible; } }
+  .dong > .tin:not(:last-child) .goi-y { display: none; }
   .tin.cua-ban.phu-de { opacity: .75; animation: none; border-style: dashed; box-shadow: none; }
   .phu-de .pd-dich { display: block; }
   .phu-de .pd-goc { display: block; font-size: 13px; font-weight: 400; font-style: italic; color: var(--ink2); margin-top: 2px; }
@@ -466,6 +481,7 @@
 </div>
 
 <script src="thuat-ngu.js"></script>
+<script src="goi-y.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* Bebyo: cho phép cài ra màn hình chính và mở được khi mạng chập chờn.
    Luôn lấy bản mới trên mạng trước; chỉ khi mất mạng mới dùng bản đã lưu. Không lưu giọng nói hay biên bản ở đây. */
-var KHO = 'bebyo-v3';
-var CO_BAN = ['./', 'index.html', 'app.js', 'thuat-ngu.js', 'dich-may.js', 'phong-chu/be-vietnam-pro.css', 'bieu-tuong-192.png'];
+var KHO = 'bebyo-v4';
+var CO_BAN = ['./', 'index.html', 'app.js', 'thuat-ngu.js', 'goi-y.js', 'dich-may.js', 'phong-chu/be-vietnam-pro.css', 'bieu-tuong-192.png'];
 // Thư viện chạy bộ dịch trên máy (bản cố định, không đổi): lưu lại một lần để mất mạng vẫn dịch được.
 // Tên kho không bắt đầu bằng "bebyo-" để không bị xóa khi Bebyo lên bản mới. Bộ dịch (khoảng 320 MB) do thư viện tự lưu.
 var THU_VIEN = 'thu-vien-dich-1';

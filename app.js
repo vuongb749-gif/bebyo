@@ -108,6 +108,7 @@
       var p = document.createElement('p'); p.className = 'luu-y'; p.textContent = luuY[i];
       $('dong-' + b).querySelector('.trong').appendChild(p);
     });
+    veMoLoi();
     $('trang-chu').classList.add('an');
     $('noi-chuyen').classList.remove('an');
     ['vi', 'en'].forEach(function (b) { moGo(b, !NhanGiong); });
@@ -169,14 +170,110 @@
     bienBan.push(muc); luuCuoc();
     capNhatTin(o, muc);
     if (cheDoNghe === 'tu-dong' && tuDong.bat) hocLuot(tu, goc);
-    if (!trangThai.tuDoc) return Promise.resolve();
+    if (!trangThai.tuDoc) {
+      // Tắt tự đọc: bấm câu sẵn xong thì nghe luôn người được đoán sẽ đáp (câu hỏi khách thì nghe khách ngay).
+      if (cheDoNghe === 'tu-dong' && tuDong.bat) { var sau = benDoan(tu); if (sau !== tuDong.ben) { DOAN.tBanGiao = performance.now(); batTuDong(sau); } }
+      return Promise.resolve();
+    }
     // Câu bấm sẵn: đọc ngay, đọc xong thì nghe người được đoán sẽ đáp.
     if (cheDoNghe === 'tu-dong' && tuDong.bat) { hangDoc = [{ text: dich, den: den, muc: null }]; docHang(); return Promise.resolve(); }
     return docTo(dich, den);
   }
+  /* Tự nhận chủ đề (04/12/2026): chưa chọn chủ đề (để "Xã giao") mà hai bên nói chuyện nhà đất, nha khoa, y tế, du lịch
+     thì Bebyo nhận ra qua thuật ngữ đã nói (12 câu gần nhất, chủ đề gặp nhiều thuật ngữ nhất), rồi dùng đúng câu gợi ý,
+     câu nói nhanh và thuật ngữ của chủ đề đó. Chủ đề đã chọn thì giữ nguyên. */
+  var reChuDe = null, nhoChuDe = { ds: null, n: -1, kq: '' };
+  function chuDeCuoc() {
+    if (trangThai.nganh !== 'xa-giao') return trangThai.nganh;
+    if (nhoChuDe.ds === bienBan && nhoChuDe.n === bienBan.length) return nhoChuDe.kq;
+    if (!reChuDe) {
+      reChuDe = [];
+      Object.keys(NGANH).forEach(function (n) {
+        if (n === 'xa-giao') return;
+        (NGANH[n].terms || []).forEach(function (t) {
+          (t[0] + '|' + t[1]).split('|').forEach(function (k) {
+            if (!CHI_TRONG_NGANH[chuThuong(k)]) reChuDe.push([n, new RegExp('(^|[^\\p{L}])' + thoat(chuThuong(k)) + '(?=$|[^\\p{L}])', 'u')]);
+          });
+        });
+      });
+    }
+    var diem = {}, kq = '', max = 0;
+    bienBan.slice(-12).forEach(function (m) {
+      var s = chuThuong(m.goc || '');
+      reChuDe.forEach(function (x) { if (x[1].test(s)) diem[x[0]] = (diem[x[0]] || 0) + 1; });
+    });
+    Object.keys(diem).forEach(function (n) { if (diem[n] > max) { max = diem[n]; kq = n; } });
+    nhoChuDe = { ds: bienBan, n: bienBan.length, kq: kq };
+    return kq;
+  }
+  // Hiện chủ đề tự nhận trên đầu nửa màn hình người Việt ("Tự nhận: Bất động sản").
+  function hienChuDe() {
+    if (trangThai.nganh !== 'xa-giao') return;
+    var n = chuDeCuoc();
+    $('ten-nganh').textContent = n ? 'Tự nhận: ' + NGANH[n].vi : NGANH['xa-giao'].vi;
+  }
+
+  /* Gợi ý trả lời (04/12/2026): khách vừa nói gì, bên người Việt hiện 2 đến 3 câu trả lời mềm mại đã dịch sẵn (goi-y.js).
+     Bấm là khách thấy bản tiếng Anh ngay, không cần mạng, không sợ dịch sai: câu chuyện trôi, không bị khựng, không bí lời xã giao. */
+  var GOI_Y = window.BEBYO_GOI_Y || null;
+  function dsGoiY(y) { var n = chuDeCuoc(); return GOI_Y ? ((n && GOI_Y[n]) || {})[y] || [] : []; }
+  function cacGoiY(cau) {
+    if (!GOI_Y) return [];
+    var nhom = [];
+    GOI_Y.y.forEach(function (y) { if (y[1].test(cau)) { var d = dsGoiY(y[0]).concat((GOI_Y.chung || {})[y[0]] || []); if (d.length) nhom.push(d); } });
+    // Không rõ chuyện gì: khách hỏi thì câu nối ("câu hỏi rất hay..."), khách kể chuyện (từ 4 chữ) thì câu đáp lại.
+    if (!nhom.length) {
+      if (tinHieuLuot(cau, 'en') === 'trao') nhom.push(GOI_Y.hoi || []);
+      else if (String(cau).trim().split(/\s+/).length >= 4) nhom.push(GOI_Y.nghe || []);
+    }
+    // Khách nói nhiều chuyện một lúc ("Hi, how much is it?"): lấy xen kẽ mỗi chuyện một câu.
+    var ra = [], da = {};
+    for (var i = 0; i < 4 && ra.length < 3; i++) nhom.forEach(function (d) { var p = d[i]; if (p && ra.length < 3 && !da[p[0]]) { da[p[0]] = 1; ra.push(p); } });
+    return ra;
+  }
+  // Câu gợi ý viết theo cách xưng "em, anh chị"; chọn xưng "tôi, bạn" thì đổi khi hiện. Chọn "anh, chị – em" cũng đổi sang
+  // "tôi, bạn" vì không biết người dùng là anh hay chị.
+  function theoXungHo(s) {
+    if (trangThai.xungHo !== 'toi' && trangThai.xungHo !== 'anh-chi') return s;
+    s = s.replace(/^Dạ\s+/, '').replace(/\s+ạ(?=[.?!,]|$)/g, '')
+      .replace(/(^|[^\p{L}])anh chị(?=$|[^\p{L}])/gu, '$1bạn').replace(/(^|[^\p{L}])Anh chị(?=$|[^\p{L}])/gu, '$1Bạn')
+      .replace(/(^|[^\p{L}])em(?=$|[^\p{L}])/gu, '$1tôi').replace(/(^|[^\p{L}])Em(?=$|[^\p{L}])/gu, '$1Tôi');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function nutGoiY(p) {
+    var b = document.createElement('button'), vi = theoXungHo(p[0]);
+    b.type = 'button'; b.textContent = vi; b.title = p[1];
+    b.onclick = function () { if (dangDich) return; document.querySelectorAll('.goi-y').forEach(function (x) { x.remove(); }); noiSan('vi', vi, p[1]); };
+    return b;
+  }
+  function khoiGoiY(nhan, ds, lop) {
+    var k = document.createElement('div'); k.className = 'goi-y' + (lop ? ' ' + lop : '');
+    var n = document.createElement('span'); n.className = 'goi-y-nhan'; n.textContent = nhan; k.appendChild(n);
+    var h = document.createElement('div'); h.className = 'goi-y-ds'; k.appendChild(h);
+    ds.forEach(function (p) { h.appendChild(nutGoiY(p)); });
+    return k;
+  }
+  function veGoiY(o, cau) {
+    var ds = cacGoiY(cau);
+    if (!ds.length) return;
+    o.appendChild(khoiGoiY('Gợi ý trả lời, bấm là khách thấy ngay:', ds));
+    // Gợi ý gắn vào sau khi câu đã hiện: cuộn cho thấy hàng gợi ý, nhưng không đẩy đầu câu dịch ra khỏi khung.
+    var d = o.parentNode; if (!d) return;
+    var dau = d.scrollTop + o.getBoundingClientRect().top - d.getBoundingClientRect().top - 6;
+    d.scrollTop = Math.max(0, Math.min(d.scrollHeight - d.clientHeight, dau));
+  }
+  // Câu mở lời khi vừa bắt đầu: chào, mời khách cứ nói tự nhiên, câu hỏi mở chuyện theo chủ đề.
+  function veMoLoi() {
+    var trong = $('dong-vi').querySelector('.trong'), c = (GOI_Y && GOI_Y.chung && GOI_Y.chung.mo) || [];
+    if (!trong || !c.length) return;
+    var ds = c.slice(0, 2).concat(dsGoiY('mo'), c.slice(2)).slice(0, 3);
+    trong.appendChild(khoiGoiY('Mở lời nhanh, bấm là khách thấy ngay:', ds, 'goi-y-mo'));
+  }
   function moCauNhanh() {
     var ds = $('cn-ds'); ds.innerHTML = '';
-    var cau = (NGANH[trangThai.nganh].cau || []).concat(trangThai.nganh === 'xa-giao' ? [] : (NGANH['xa-giao'].cau || []));
+    // Câu nói nhanh theo chủ đề đã chọn, chưa chọn thì theo chủ đề Bebyo tự nhận ra.
+    var ng = chuDeCuoc() || 'xa-giao';
+    var cau = (NGANH[ng].cau || []).concat(ng === 'xa-giao' ? [] : (NGANH['xa-giao'].cau || []));
     cau.forEach(function (p) {
       var b = document.createElement('button'); b.type = 'button';
       var v = document.createElement('b'); v.textContent = p[0];
@@ -412,7 +509,26 @@
     [reTu('hê lô|hế lô|hé lô|he lô|hê lồ'), 'hello'],
     [reTu('thanh kiu|thank kiu|thăng kiu|thẳng kiu|sanh kiu|thanks kiu'), 'thank you'],
     [reTu('bai bai|bái bai'), 'bye bye'],
-    [reTu('sô ri|xô ri'), 'sorry']
+    [reTu('sô ri|xô ri'), 'sorry'],
+    // Chữ mượn hay gặp khi tư vấn (04/12/2026): "căn này viu biển" thành "căn này view biển", "gửi qua da lô" thành "gửi qua Zalo".
+    [reTu('viu'), 'view'],
+    [reTu('sốp hao|sóp hao|sốp hau|sóp hau|shop hao|shop hau'), 'shophouse'],
+    [reTu('pen hao|pen hau|pen thao|pen thau|pen hau xờ'), 'penthouse'],
+    [reTu('con đô ten|con đô tel|côn đô ten'), 'condotel'],
+    [reTu('im pờ lăng|im pờ lan|im pơ lăng|im pơ lan|im plan|im pờ lanh'), 'implant'],
+    [reTu('vê nia|vi nia|ve nia|vê ni a'), 'veneer'],
+    [reTu('bút kinh|búc kinh|búc king|bút king'), 'booking'],
+    [reTu('chéc in|chéc kin|chẹc in'), 'check in'],
+    [reTu('chéc ao|chéc kao|chẹc ao'), 'check out'],
+    [reTu('phun nội thất|phun nột thất'), 'full nội thất'],
+    [reTu('hôm stay|hôm stây|hôm xtây|hôm xtay'), 'homestay'],
+    [reTu('gờ ráp|gờ rắp|gráp'), 'Grab'],
+    [reTu('da lô|za lô|da lồ|gia lô'), 'Zalo'],
+    [reTu('oắt sáp|oát sáp|goát sáp|quát sáp|oát xáp|oắt xáp|ốt sáp'), 'WhatsApp'],
+    [reTu('phây búc|phây bút|phê búc|phây bốc'), 'Facebook'],
+    [reTu('mét xen giơ|mét sen giơ|mét xen giờ'), 'Messenger'],
+    [reTu('sờ pa|xờ pa|xì pa'), 'spa'],
+    [reTu('ríp sọt|ri sọt|rì sọt|ri dọt'), 'resort']
   ];
   function chuanHoaNghe(cau, tu) {
     if (tu !== 'vi') return cau;
@@ -928,7 +1044,9 @@
   // "sau khi ăn trưa" không phải "after meals"; "đi hướng đông nam" không phải "south-east facing").
   var CHI_TRONG_NGANH = { 'giỏ hàng': 1, 'hóa đơn': 1, 'chụp phim': 1, 'sau ăn': 1, 'sau khi ăn': 1, 'trước ăn': 1, 'trước khi ăn': 1, 'hướng đông nam': 1, 'hướng đông bắc': 1, 'hướng tây nam': 1, 'hướng tây bắc': 1 };
   function cacThuatNgu(tu) {
-    var k = tu + '|' + trangThai.nganh;
+    // Chưa chọn chủ đề mà Bebyo đã tự nhận ra chủ đề cuộc nói chuyện: dùng cả các cách nói chỉ đúng trong chủ đề đó.
+    var tuNhan = tu === 'vi' && trangThai.nganh === 'xa-giao' ? chuDeCuoc() : '';
+    var k = tu + '|' + trangThai.nganh + '|' + tuNhan;
     if (boThuatNgu[k]) return boThuatNgu[k];
     var nguon = [];
     // Tiếng Anh sang tiếng Việt: thuật ngữ tiếng Anh ít nhầm nghĩa nên dò cả mọi ngành (khách hỏi "pink book" ở chủ đề nào cũng phải ra "sổ hồng").
@@ -937,7 +1055,7 @@
     // trong đúng chủ đề của nó. 04/12/2026: trước đây chưa chọn chủ đề thì "nhà mẫu" bị dịch "sample house" thay vì "show unit".
     else if (trangThai.nganh === 'xa-giao') Object.keys(NGANH).forEach(function (n) {
       (NGANH[n].terms || []).forEach(function (t) {
-        var vi = t[0].split('|').filter(function (x) { return n === 'xa-giao' || !CHI_TRONG_NGANH[chuThuong(x)]; }).join('|');
+        var vi = t[0].split('|').filter(function (x) { return n === 'xa-giao' || n === tuNhan || !CHI_TRONG_NGANH[chuThuong(x)]; }).join('|');
         if (vi) nguon.push([vi, t[1], t[2]]);
       });
     });
@@ -1312,9 +1430,20 @@
   var SO_CHU = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
   var DV = 'tỷ|tỉ|triệu|nghìn|ngàn|billion|bn|million|thousand';
   var SAU_DV = '(?!\\d)(?!\\s*(?:' + DV + '|%|m2|m²|mét|năm|tháng|ngày|phòng|căn|tầng|người|lần|giờ|phút))';
-  function giaTri(s) {
+  /* Bản dịch tiếng Việt hay viết số nhỏ bằng chữ ("two bedroom" thành "hai phòng ngủ", "three billion" thành "ba tỷ").
+     Chỉ đọc ở bản dịch (thêm số ở bản dịch chỉ bớt cảnh báo, không gây báo nhầm), và chỉ khi đứng trước từ chỉ đơn vị đếm
+     ("năm nay", "ba mẹ" không phải số). */
+  var SO_VI = { 'mười một': 11, 'mười hai': 12, 'mười ba': 13, 'mười bốn': 14, 'mười lăm': 15, 'mười sáu': 16, 'mười bảy': 17, 'mười tám': 18, 'mười chín': 19, 'mười': 10, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9 };
+  var CHU_SO_VI = 'mười một|mười hai|mười ba|mười bốn|mười lăm|mười sáu|mười bảy|mười tám|mười chín|mười|một|hai|ba|bốn|năm|sáu|bảy|tám|chín';
+  var RE_SO_VI_SAU = new RegExp('(^|[^\\p{L}])(tầng|lầu|phòng|số|lô|tòa|block|khu|tháp|căn)\\s+(' + CHU_SO_VI + ')(?![\\p{L}])', 'gu');
+  var RE_SO_VI = new RegExp('(^|[^\\p{L}])(' + CHU_SO_VI + ')(?=\\s+(?:tỷ|tỉ|triệu|nghìn|ngàn|trăm|phòng|căn|tầng|người|lần|ngày|tháng|năm|giờ|tiếng|phút|tuần|đêm|buổi|chiếc|cái|lô|tòa|mét|suất|chỗ|xe|vé|món|ly|cốc|chai|viên|liều|đợt|kỳ|bước|phần|mặt|hướng|bên|loại|mẫu|gói|răng|lượt|bé|trẻ|con)(?![\\p{L}]))', 'gu');
+  /* "one" hay là đại từ ("which one", "this one", "one of them"): ở câu gốc chỉ coi là số khi đứng trước từ chỉ số lượng, đơn vị. */
+  var RE_ONE = /\bone(?=[\s-]+(?:billion|bn|million|thousand|hundred|bed(?:room)?s?|rooms?|units?|apartments?|flats?|villas?|houses?|floors?|stor(?:ey|y|ies)|levels?|years?|months?|weeks?|days?|nights?|hours?|minutes?|people|persons?|adults?|child(?:ren)?|kids?|times?|teeth|tooth|implants?|crowns?|tablets?|pills?|doses?|tickets?|cars?|bathrooms?|baths?|parking|lots?|plots?|blocks?|towers?|buildings?|installments?|instalments?|payments?|percent|square|sq|m2|meters?|metres?|km|dollars?|usd|dong|vnd)\b)/g;
+  function giaTri(s, laBanDich) {
     s = ' ' + s.toLocaleLowerCase('vi') + ' ';
-    s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, function (m) { return SO_CHU[m]; });
+    if (laBanDich) s = s.replace(RE_SO_VI, function (m, a, b) { return a + SO_VI[b]; }).replace(RE_SO_VI_SAU, function (m, a, t, b) { return a + t + ' ' + SO_VI[b]; });
+    s = s.replace(laBanDich ? /\bone\b/g : RE_ONE, '1');
+    s = s.replace(/\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, function (m) { return SO_CHU[m]; });
     // Dấu ngăn hàng nghìn (đứng trước đúng 3 chữ số) thì bỏ, dấu còn lại là dấu thập phân.
     s = s.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.');
     var ds = [];
@@ -1339,8 +1468,8 @@
   ];
   function kiemLoi(goc, dich, tu, gap) {
     var loi = [];
-    var soDich = giaTri(dich);
-    var thieu = giaTri(goc).filter(function (n) { return !soDich.some(function (x) { return Math.abs(x - n) <= Math.abs(n) * 1e-9; }); });
+    var soDich = giaTri(dich, true);
+    var thieu = giaTri(goc).filter(function (n) { return n !== 0 && !soDich.some(function (x) { return Math.abs(x - n) <= Math.abs(n) * 1e-9; }); });
     if (thieu.length) {
       var ds = thieu.map(hienSo).join(', ');
       loi.push({ vi: 'Kiểm lại con số: ' + ds, en: 'Please double-check the number: ' + ds });
@@ -1521,6 +1650,8 @@
     });
     hangNut(o.ban).appendChild(nutNho(CHU(den, 'Nghe lại', 'Play again'), function () { docTo(muc.dich, den); }, 'loa'));
     hangNut(o.ban).appendChild(nutNho(CHU(den, 'Phóng to', 'Enlarge'), function () { phongTo(muc.dich, den); }, 'to'));
+    if (muc.tu === 'en') veGoiY(o.ban, muc.goc);
+    hienChuDe();
     // Người nói xem bản dịch câu của mình để tự kiểm, có nút sửa câu và báo dịch sai.
     var xem = document.createElement('div'); xem.className = 'ghi';
     xem.textContent = CHU(muc.tu, 'Đã dịch: ', 'Translated: ') + muc.dich;
@@ -1629,6 +1760,6 @@
       (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { thongBao('Đã chép đường dẫn'); }, function () { prompt('Chép đường dẫn này:', l); });
     };
   })();
-  window.__bebyo = { aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan,
+  window.__bebyo = { goiY: cacGoiY, chuDe: chuDeCuoc, aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan,
     boMay: { tai: bmTai, dich: dichBoMay, baoVe: baoVe, traLai: traLai, trangThai: function () { return BM.trangThai; }, phan: function () { return BM.phan; } } };
 })();
