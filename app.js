@@ -11,7 +11,10 @@
   function doc(k, mac) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch (e) { return mac; } }
   function ghi(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  var trangThai = { nganh: doc('bebyo-nganh', 'xa-giao'), cheDo: 'chung', tuDoc: doc('bebyo-doc-to', false), cham: doc('bebyo-cham', false), xungHo: doc('bebyo-xung-ho', 'em') };
+  // Bebyo là phần mềm đọc: nói xong là dịch và đọc to ngay (chủ dự án nói rõ 04/12/2026). Bản trước để mặc định "chỉ hiện chữ"
+  // là hiểu nhầm, nên đặt lại tự đọc một lần cho mọi máy (vẫn tắt được trong Cài đặt).
+  if (!doc('bebyo-doc-to-2', false)) { ghi('bebyo-doc-to', true); ghi('bebyo-doc-to-2', true); }
+  var trangThai = { nganh: doc('bebyo-nganh', 'xa-giao'), cheDo: 'chung', tuDoc: doc('bebyo-doc-to', true), cham: doc('bebyo-cham', false), xungHo: doc('bebyo-xung-ho', 'em') };
   if (!NGANH[trangThai.nganh]) trangThai.nganh = 'xa-giao';
   var bienBan = [];                 // các câu của cuộc nói chuyện đang diễn ra
   var dsLoi = doc('bebyo-loi', []); // các câu người dùng báo dịch sai
@@ -367,7 +370,7 @@
         var laBen = tuDong.bat && tuDong.ben === b;
         nghe = laBen && dangNghe === b;
         if (!tuDong.bat) chu = CHU(b, 'Đã tạm dừng · chạm để nghe tiếp', 'Paused · tap to resume');
-        else if (dangDich) chu = CHU(b, 'Đang dịch…', 'Translating…');
+        else if (dangDich || tuDong.docNgay) chu = CHU(b, 'Đang dịch…', 'Translating…');
         else if (dangDoc) chu = CHU(b, 'Đang đọc cho người kia…', 'Reading it out…');
         else if (!laBen) chu = CHU(b, 'Cứ nói tiếng Việt, máy tự nghe', 'Just speak English');
         else chu = CHU(b, 'Đang nghe tiếng Việt…', 'Listening for English…');
@@ -376,7 +379,7 @@
         chu = nghe ? CHU(b, 'Đang nghe… bấm để dừng và dịch', 'Listening… tap to stop and translate') : CHU(b, 'Bấm để nói tiếng Việt', 'Tap to speak English');
         khoa = !nghe && (!!dangNghe || dangDich);
       }
-      var trangThaiNut = nghe ? 'nghe' : (cheDoNghe === 'tu-dong' && tuDong.bat && tuDong.ben === b && dangDich) ? 'dich' : (cheDoNghe === 'tu-dong' && tuDong.bat && tuDong.ben === b && dangDoc) ? 'doc' : '';
+      var trangThaiNut = nghe ? 'nghe' : (cheDoNghe === 'tu-dong' && tuDong.bat && tuDong.ben === b && (dangDich || tuDong.docNgay)) ? 'dich' : (cheDoNghe === 'tu-dong' && tuDong.bat && tuDong.ben === b && dangDoc) ? 'doc' : '';
       var hinh = trangThaiNut === 'nghe' ? '<i class="song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : MIC_SVG;
       nut.innerHTML = hinh + '<span>' + chu + '</span>';
       nut.classList.toggle('nghe', nghe);
@@ -396,7 +399,7 @@
   function datThanhNghe() {
     var tn = $('thanh-nghe'); if (!tn) return;
     var b = tuDong.ben, nghe = cheDoNghe === 'tu-dong' && tuDong.bat && dangNghe === b;
-    var tt = !tuDong.bat ? 'dung' : dangDich ? 'dich' : dangDoc ? 'doc' : nghe ? 'nghe' : 'cho';
+    var tt = !tuDong.bat ? 'dung' : (dangDich || tuDong.docNgay) ? 'dich' : dangDoc ? 'doc' : nghe ? 'nghe' : 'cho';
     var chu, phu;
     if (tt === 'dung') { chu = 'Đã tạm dừng · Paused'; phu = 'Chạm để nghe tiếp · Tap to resume'; }
     else if (tt === 'dich') { chu = 'Đang dịch… · Translating…'; phu = ''; }
@@ -703,7 +706,7 @@
     // Số đếm ban đầu: sau câu tiếng Việt, khoảng 7/10 lần là khách đáp; sau câu tiếng Anh, khoảng 3/4 lần là người Việt đáp.
     // tBanGiao: lúc lượt nói được trao cho người kia (bắt đầu đọc bản dịch, hoặc đổi bên khi không đọc to).
     DOAN = { sau: { vi: { tiep: 1, doi: 2.5 }, en: { tiep: 1, doi: 3 } }, noiTiep: { co: 1, khong: 3 }, cuoi: null, tCuoi: 0, tBanGiao: 0, boQua: false };
-    hangDoc = []; clearTimeout(henDoc); clearTimeout(henDoi); henDoc = henDoi = null; tuDong.choMo = false;
+    hangDoc = []; clearTimeout(henDoc); clearTimeout(henDoi); henDoc = henDoi = null; tuDong.choMo = false; tuDong.docNgay = false; clearTimeout(tuDong.henNghe);
   }
   moiCuoc();
   function hocLuot(tieng, cau) {
@@ -769,11 +772,15 @@
     if (!coDocTo) { tuDong.ben = tuDong.benSauDoc; tuDong.benSauDoc = null; datNutMic(); return; }
     docTo(ds.map(function (x) { return x.text; }).join(' '), den);
   }
+  // Thôi chờ đọc ngay (dịch lỗi, hay vừa tắt tự đọc): mở lại máy nghe.
+  function thaDocNgay() { if (!tuDong.docNgay) return; tuDong.docNgay = false; clearTimeout(tuDong.henNghe); setTimeout(chayTuDong, 0); }
   function docSauNhip() { henDoc = null; tuDong.choMo = false; DOAN.noiTiep.khong++; docHang(); }
   function henDocTo() {
     clearTimeout(henDoc); henDoc = null; tuDong.choMo = false;
     if (!hangDoc.length) return;
     if (!tuDong.bat || cheDoNghe !== 'tu-dong') { docHang(); return; }
+    // Đọc ngay (máy nghe chưa mở lại): dịch xong là đọc, không chờ nhịp.
+    if (tuDong.docNgay && !bo) { tuDong.docNgay = false; clearTimeout(tuDong.henNghe); docHang(); return; }
     // Người vừa nói đang nói tiếp: chờ nói xong hẳn rồi đọc cả đoạn.
     if (bo && tuDong.coTieng) return;
     // Máy nghe đang mở lại: chưa tính nhịp, chờ máy nghe thật sự nghe (phòng khi máy không mở được thì 2,5 giây sau vẫn đọc).
@@ -793,12 +800,20 @@
     // (đỡ một lần mở máy nghe: trên Android là một tiếng "bíp" và gần một giây không nghe được, dễ mất chữ đầu câu trả lời).
     // Chỉ khi người Việt hỏi khách (khách hỏi thì hay hỏi liền câu thứ hai, giữ nghe khách thêm một nhịp).
     if (!trangThai.tuDoc && cheDoNghe === 'tu-dong' && tuDong.bat && that === 'vi' && tinHieuCuoi() === 'trao') { tuDong.ben = 'en'; DOAN.tBanGiao = performance.now(); }
+    // Tự đọc (mặc định; 04/12/2026, chủ dự án: nói xong là dịch và đọc luôn, xử lý thật nhanh): câu hỏi, hay câu trọn của người
+    // ít khi nói nhiều câu liền, thì không mở lại máy nghe ở giữa (đỡ một tiếng "bíp" trên Android), dịch xong là đọc ngay.
+    // Câu bỏ lửng ("... và", "... thì"), hay người hay nói tiếp sau khi máy đọc, thì vẫn nghe tiếp người đó một nhịp rồi mới đọc.
+    var thL = tinHieuCuoi(), sL = DOAN.sau[that];
+    clearTimeout(tuDong.henNghe);
+    tuDong.docNgay = !!(trangThai.tuDoc && coDocTo && cheDoNghe === 'tu-dong' && tuDong.bat && thL !== 'tiep' && (thL === 'trao' || sL.tiep / (sL.tiep + sL.doi) < 0.5));
+    // Phòng khi bản dịch chậm quá (mạng yếu): 3 giây sau vẫn mở lại máy nghe, bản dịch đến sau thì đọc như cũ.
+    if (tuDong.docNgay) tuDong.henNghe = setTimeout(function () { if (tuDong.docNgay) { tuDong.docNgay = false; chayTuDong(); } }, 3000);
     datNutMic();
     setTimeout(chayTuDong, 0);
     return xuLy(that, cau, aiNghe, tc);
   }
   function chayTuDong() {
-    if (!tuDong.bat || dangDoc || dangDich || bo || cheDoNghe !== 'tu-dong') return;
+    if (!tuDong.bat || dangDoc || dangDich || bo || tuDong.docNgay || cheDoNghe !== 'tu-dong') return;
     if ($('noi-chuyen').classList.contains('an')) return;
     var bay = performance.now();
     // Đang chờ khách nói tiếng Anh mà im lâu: quay về nghe tiếng Việt (người bán hàng thường lên tiếng trước).
@@ -944,7 +959,7 @@
   }
   // tay: người dùng tự chọn tiếng (chạm phía mình, nút VI/EN): giữ đúng tiếng đó, không tự đổi cho tới câu tiếp theo.
   function batTuDong(ben, tay) {
-    tuDong.ben = ben; tuDong.bat = true; tuDong.tay = tay ? performance.now() : 0;
+    tuDong.ben = ben; tuDong.bat = true; tuDong.tay = tay ? performance.now() : 0; tuDong.docNgay = false; clearTimeout(tuDong.henNghe);
     if (bo && dangNghe !== ben) dungNghe(true);
     datNutMic(); chayTuDong();
   }
@@ -1512,13 +1527,14 @@
       capNhatTin(o, muc);
       if (khoa) { dangDich = false; datNutMic(); }
       if (tuDongNghe && tuDong.bat) rung(15);
-      if (!trangThai.tuDoc) return;
+      if (!trangThai.tuDoc) { thaDocNgay(); return; }
       // Tự động: xếp hàng đọc, chờ một nhịp xem người vừa nói có nói tiếp không rồi mới đọc cả đoạn.
       if (tuDongNghe && tuDong.bat) { hangDoc.push({ text: kq, den: den, muc: muc }); henDocTo(); return; }
       mucDoc = muc; return docTo(kq, den);
     }).catch(function (e) {
       if (khoa) { dangDich = false; datNutMic(); }
       capNhatTin(o, muc, e && e.message);
+      thaDocNgay();
     });
   }
 
