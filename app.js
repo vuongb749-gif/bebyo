@@ -1126,7 +1126,7 @@
     nguon.forEach(function (t) {
       var vis = t[0].split('|'), ens = t[1].split('|');
       (tu === 'vi' ? vis : ens).forEach(function (khoa) {
-        ds.push({ khoa: khoa, re: new RegExp('(^|[^\\p{L}])' + thoat(chuThuong(khoa)) + '(?=$|[^\\p{L}])', 'u'), viChinh: vis[0], en: ens[0], ghiChu: t[2] });
+        ds.push({ khoa: khoa, re: new RegExp('(^|[^\\p{L}])' + thoat(chuThuong(khoa)) + '(?=$|[^\\p{L}])', 'u'), viChinh: vis[0], en: ens[0], vis: vis, ens: ens, ghiChu: t[2] });
       });
     });
     ds.sort(function (a, b) { return b.khoa.length - a.khoa.length; });
@@ -1223,10 +1223,78 @@
   }
   // Dịch một câu hay một cụm: đổi cách đọc, xưng hô, thuật ngữ trước khi dịch, sửa thuật ngữ và tiếng gọi sau khi dịch.
   function dichCau(cau, tu, gap) {
-    var goc = chuanHoaNghe(cau, tu);
+    var goc = chuanHoaNghe(cau, tu), den = KHAC[tu];
     gap = gap || timThuatNgu(goc, tu);
-    var vao = thayThuatNgu(tu === 'vi' ? chuanXungHo(goc) : goc, tu, gap);
-    return dich(vao, tu, KHAC[tu]).then(function (x) { return tu === 'en' ? suaThuatNguVi(goc, x) : suaXungHoEn(goc, x); });
+    var nen = tu === 'vi' ? truocDichVi(chuanXungHo(goc)) : goc;
+    var sau = function (x) { return tu === 'en' ? lamMuotVi(suaThuatNguVi(goc, x)) : suaEn(goc, suaXungHoEn(goc, x)); };
+    var sach = dich(nen, tu, den).then(sau);
+    if (!gap.length) return sach;
+    /* 05/12/2026: chấm dịch thật, chèn thuật ngữ tiếng đích vào giữa câu làm máy dịch rối ("How much is the đặt cọc" ra
+       "Số tiền đặt pố"). Dịch câu sạch và câu có chèn thuật ngữ cùng lúc (nhanh như nhau), lấy bản giữ đúng nhiều thuật ngữ hơn;
+       bằng nhau thì lấy câu sạch, đọc lên tự nhiên hơn. */
+    var chen = thayThuatNgu(nen, tu, gap);
+    if (chen === nen) return sach;
+    var co = dich(chen, tu, den).then(sau);
+    return Promise.all([sach.catch(function () { return null; }), co.catch(function () { return null; })]).then(function (r) {
+      if (r[0] === null && r[1] === null) return sach;
+      if (r[1] === null) return r[0];
+      if (r[0] === null) return r[1];
+      return diemThuatNgu(r[0], gap, den) >= diemThuatNgu(r[1], gap, den) ? r[0] : r[1];
+    });
+  }
+  // Viết lại vài cách nói tiếng Việt mà máy dịch hay hiểu sai (chấm thật 05/12/2026):
+  // "căn hộ mấy phòng ngủ" ra "which bedroom apartment"; "ngân hàng hỗ trợ vay" ra "the bank supports the loan".
+  var TRUOC_VI = [
+    [/(^|[^\p{L}])(căn hộ|căn)\s+mấy\s+phòng ngủ(?=$|[^\p{L}])/giu, '$1$2 có mấy phòng ngủ'],
+    [/(^|[^\p{L}])ngân hàng hỗ trợ (?:cho )?vay(?=$|[^\p{L}])/giu, '$1ngân hàng cho vay'],
+    [/(^|[^\p{L}])uống nước gì(?=$|[^\p{L}])/giu, '$1uống gì']
+  ];
+  function truocDichVi(x) { TRUOC_VI.forEach(function (p) { x = x.replace(p[0], p[1]); }); return x; }
+  // Sửa bản tiếng Anh theo câu gốc: "nhà mẫu" luôn là "show unit".
+  var SUA_VI_EN = [
+    [/nhà mẫu|căn hộ mẫu|căn mẫu/i, /\b(?:model house|model apartment|sample house|sample apartment|unit show|show house)\b/gi, 'show unit'],
+    [/cho thuê/i, /\bIf you rent,/g, 'If you rent it out,']
+  ];
+  function suaEn(goc, x) { SUA_VI_EN.forEach(function (p) { if (p[0].test(goc)) x = x.replace(p[1], p[2]); }); return x; }
+  // Cách viết khác vẫn đúng nghĩa của thuật ngữ ở bản dịch (để không chê nhầm câu sạch).
+  var DONG_NGHIA = { handover: ['hand over', 'handed over', 'hand-over'], apartment: ['flat', 'unit'], 'parking space': ['parking', 'car park'],
+    'show unit': ['show flat', 'model unit', 'model apartment', 'sample apartment'], 'basic furnishings': ['basic furniture'],
+    'căn hộ': ['căn'], 'nhà mẫu': ['căn hộ mẫu'], 'tiến độ thanh toán': ['lịch thanh toán'], 'chỗ đậu xe': ['chỗ đỗ xe', 'bãi đỗ xe', 'chỗ để xe'] };
+  function diemThuatNgu(x, gap, den) {
+    var thap = chuThuong(x), d = 0;
+    gap.forEach(function (t) {
+      var ds = (den === 'en' ? t.ens : t.vis) || [den === 'en' ? t.en : t.viChinh];
+      ds = ds.concat.apply(ds, ds.map(function (k) { return DONG_NGHIA[chuThuong(k)] || []; }));
+      if (ds.some(function (k) { return thap.indexOf(chuThuong(k)) >= 0; })) d++;
+    });
+    // Câu dịch còn sót chữ của tiếng nguồn (máy dịch không hiểu chữ đã chèn) thì trừ điểm.
+    if (den === 'vi' && /\b(?:the|is|and|of|for|with)\b/i.test(x)) d -= 2;
+    return d;
+  }
+  /* Làm mượt câu tiếng Việt dịch từ tiếng Anh (05/12/2026): máy dịch hay dịch từng chữ, đọc lên nghe "Tây".
+     Khách nói "you" là nói với người bán: người bán xưng "em" (Cài đặt mặc định) thì gọi là "em" cho tự nhiên. */
+  var MUOT_VI = [
+    [/^Hãy để tôi\b/u, 'Để tôi'], [/(^|[^\p{L}])quay lại với (bạn|anh|chị|em)(?=$|[^\p{L}])/gu, '$1báo lại $2'],
+    [/(^|[^\p{L}])liên lạc lại với (bạn|anh|chị|em)(?=$|[^\p{L}])/gu, '$1báo lại $2'],
+    [/có được bao gồm trong/gu, 'có bao gồm trong'], [/được bao gồm trong/gu, 'đã gồm trong'],
+    [/(^|[^\p{L}])nói chuyện với vợ tôi(?=$|[^\p{L}])/gu, '$1bàn với vợ'], [/(^|[^\p{L}])nói chuyện với chồng tôi(?=$|[^\p{L}])/gu, '$1bàn với chồng'],
+    [/(^|[^\p{L}])vào ngày mai(?=$|[^\p{L}])/gu, '$1ngày mai'], [/(^|[^\p{L}])vào chiều nay(?=$|[^\p{L}])/gu, '$1chiều nay'],
+    [/(^|[^\p{L}])vào sáng nay(?=$|[^\p{L}])/gu, '$1sáng nay'], [/(^|[^\p{L}])vào tối nay(?=$|[^\p{L}])/gu, '$1tối nay'],
+    [/(^|[^\p{L}])Điều đó nghe có vẻ tuyệt vời(?=$|[^\p{L}])/gu, '$1Nghe hay quá'], [/(^|[^\p{L}])Nghe có vẻ tuyệt vời(?=$|[^\p{L}])/gu, '$1Nghe hay quá'],
+    [/(^|[^\p{L}])số tiền đặt cọc(?=$|[^\p{L}])/giu, '$1tiền đặt cọc'],
+    [/(^|[^\p{L}])(nhưng|mà) nó (hơi|rất|khá|quá)(?=$|[^\p{L}])/gu, '$1$2 $3'],
+    [/(^|[^\p{L}])suy nghĩ về nó(?=$|[^\p{L}])/gu, '$1suy nghĩ thêm'],
+    [/^Điều gì (?:sẽ )?xảy ra nếu (.+?)\?$/u, 'Nếu $1 thì sao?']
+  ];
+  function lamMuotVi(x) {
+    MUOT_VI.forEach(function (p) { x = x.replace(p[0], p[1]); });
+    if (trangThai.xungHo === 'em') x = x.replace(/(^|[^\p{L}])(bạn|Bạn)(?!\s+(?:bè|gái|trai|thân|học|cùng|đời|bạn|của tôi|tôi)(?=$|[^\p{L}]))(?=$|[^\p{L}])/gu, function (m, a, b) {
+      // "các bạn" (nói với nhiều người) giữ nguyên.
+      if (/các\s*$/u.test(a)) return m;
+      return a + (b === 'Bạn' ? 'Em' : 'em');
+    }).replace(/(^|[^\p{L}])các em(?=$|[^\p{L}])/gu, '$1các bạn');
+    x = x.replace(/\s{2,}/g, ' ').trim();
+    return x.charAt(0).toLocaleUpperCase('vi') + x.slice(1);
   }
 
   /* ===== Dịch (miễn phí) ===== */
@@ -1496,7 +1564,12 @@
     [/pink book/i, /(cuốn |quyển )?(sách|sổ) (màu )?hồng/gi, 'sổ hồng'],
     [/red book/i, /(cuốn |quyển )?(sách|sổ) (màu )?đỏ/gi, 'sổ đỏ'],
     [/floor ?plans?/i, /sơ đồ (sàn|tầng)( nhà)?/gi, 'mặt bằng'],
-    [/dental implants?/i, /cấy ghép nha khoa/gi, 'trồng răng implant']
+    [/dental implants?/i, /cấy ghép nha khoa/gi, 'trồng răng implant'],
+    [/mortgage/i, /thế chấp ngân hàng/gi, 'vay ngân hàng'],
+    [/\bgym\b/i, /phòng tập thể dục/gi, 'phòng gym'],
+    [/floor ?plans?/i, /mặt bằng tầng(?!\s*\d)/gi, 'mặt bằng'],
+    [/payment (?:schedule|plan)/i, /lịch(?: trình)? thanh toán/gi, 'tiến độ thanh toán'],
+    [/pay(?:ing)? in full/i, /thanh toán đầy đủ/gi, 'thanh toán một lần']
   ];
   function suaThuatNguVi(goc, kq) {
     SUA_EN_VI.forEach(function (x) { if (x[0].test(goc)) kq = kq.replace(x[1], function (m) { return /^[A-ZĐ]/.test(m) ? x[2].charAt(0).toUpperCase() + x[2].slice(1) : x[2]; }); });

@@ -21,7 +21,8 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Dịch MyMemory gọi kèm `mt=1&onlyprivate=1` để chỉ lấy máy dịch; kho câu chung của họ hay sai hẳn nghĩa.
 - Kiểm thử micro giả: tạo tạm một bản `index.html` có `webkitSpeechRecognition` giả đọc câu từ `window.__kichBan`, thử xong thì xóa, không đẩy lên.
 - Không dùng cú pháp mới mà iPhone cũ không chạy (ví dụ tìm lùi `(?<=...)` trong biểu thức chính quy).
-- `thuat-ngu.js`: kho thuật ngữ theo ngành (`window.BEBYO_NGANH`). Thuật ngữ được thay trước khi dịch rồi kiểm lại sau khi dịch.
+- `thuat-ngu.js`: kho thuật ngữ theo ngành (`window.BEBYO_NGANH`). `dichCau` dịch CÙNG LÚC câu sạch và câu có chèn thuật ngữ, lấy bản giữ đúng nhiều thuật ngữ hơn (`diemThuatNgu`, cách viết khác ở `DONG_NGHIA`), bằng nhau thì lấy câu sạch. Không chỉ chèn thuật ngữ: chấm thật 05/12/2026, câu chèn lẫn hai thứ tiếng làm máy dịch rối ("How much is the đặt cọc" ra "Số tiền đặt pố").
+- Dịch chính là Google (`dichGoogle`, 04/12/2026: nhanh 0,2–0,6 giây), MyMemory dự phòng chạy đua khi Google chậm/hỏng. Trước khi dịch: `tienRoVi` ("3 tỷ 2" thành "3,2 tỷ đồng"), `TRUOC_VI`. Sau khi dịch: `SUA_VI_EN`, `SUA_EN_VI`, `lamMuotVi` (`MUOT_VI`: bỏ kiểu dịch từng chữ; xưng "em" thì "bạn" thành "em"). Chấm chất lượng bằng 44 câu thật hai chiều (script cham.mjs trong sổ riêng), xem câu máy đọc chứ không chỉ chữ.
 - Kiểm thử không cần micro: `window.__bebyo.batDau()` rồi `window.__bebyo.thu('vi', 'câu')`.
 - Chưa có: chế độ mỗi người một điện thoại (cần máy chủ), nhận giọng từng người, dịch bằng giọng của chính mình, dịch AI chất lượng cao (cần tài khoản trả phí của chủ dự án).
 
