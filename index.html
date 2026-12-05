@@ -47,7 +47,7 @@
 <style>
   /* ===== Bebyo · giao diện 04/12/2026: nền trắng, vàng Bydeso làm điểm nhấn, chữ đen, biểu tượng nét mảnh thay cho hình mặt cười ===== */
   :root {
-    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #fafaf8; --line: #e6e6e1; --line2: #d9d6cc; --ink: #141414; --ink2: #5f5f5a; --ink3: #8a877e;
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #fafaf8; --line: #e6e6e1; --line2: #d9d6cc; --ink: #141414; --ink2: #5f5f5a; --ink3: #6f6c64;
     --vang: #fde47f; --vang2: #fff6cf; --vang-chu: #8a6100; --xanh: #15803d; --xanh2: #e8f4ec; --do: #c2331b; --do2: #fff4f2; --ngoc: #0f766e;
     --r: 16px; --bong: 0 1px 2px rgba(20,20,20,.05), 0 8px 24px -16px rgba(20,20,20,.18);
   }
@@ -74,7 +74,9 @@
   .logo i { width: 36px; height: 36px; border-radius: 11px; background: var(--vang); display: grid; place-items: center; }
   .logo i svg { width: 20px; height: 20px; fill: var(--ink); }
   .doi-ng { margin-left: auto; display: flex; background: var(--bg2); border-radius: 999px; padding: 3px; }
-  .doi-ng button { border: 0; background: transparent; border-radius: 999px; min-width: 46px; min-height: 38px; font-size: 13px; font-weight: 700; color: var(--ink2); }
+  .doi-ng button { border: 0; background: transparent; border-radius: 999px; min-width: 46px; min-height: 38px; font-size: 13px; font-weight: 700; color: var(--ink2); position: relative; }
+  /* Vùng bấm thật cao 44 px, khung nhìn giữ gọn (05/12/2026). */
+  .doi-ng button::after { content: ""; position: absolute; top: -6px; bottom: -6px; left: 0; right: 0; }
   .doi-ng button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(20,20,20,.12); }
 
   .nhan-tren { display: inline-flex; align-items: center; gap: 8px; margin: 22px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--bg2); font-size: 13px; font-weight: 600; color: var(--ink2); }
@@ -139,7 +141,7 @@
   .mo-trinh-duyet button { justify-self: start; min-height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; padding: 0 16px; font-weight: 700; }
   .ghi-chu { color: var(--ink3); font-size: 13px; margin: 22px 0 0; display: flex; gap: 8px; align-items: flex-start; }
   .ghi-chu svg.i { width: 16px; height: 16px; margin-top: 2px; }
-  .ghi-chu a { color: var(--ink2); }
+  .ghi-chu a { color: var(--ink2); padding: 10px 2px; }
   .cot-trai, .cot-phai { display: contents; }
 
   /* ===== Màn hình nói chuyện ===== */
@@ -147,9 +149,9 @@
   .nua { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 8px; position: relative; transition: background-color .35s ease; }
   .nua.tren { transform: rotate(180deg); background: var(--bg3); }
   #noi-chuyen.khong-xoay .nua.tren { transform: none; }
-  .nhan-nua { flex: none; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: .6px; min-height: 26px; }
+  .nhan-nua { flex: none; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: .6px; min-height: 26px; }
   .nhan-nua i { width: 8px; height: 8px; border-radius: 50%; background: var(--line2); transition: background-color .3s ease, box-shadow .3s ease; }
-  .nhan-nua .nganh { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--vang2); border-radius: 999px; padding: 3px 10px; }
+  .nhan-nua .nganh { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--vang2); border-radius: 999px; padding: 3px 10px; }
   .nua.luot .nhan-nua { color: var(--xanh); }
   .nua.luot .nhan-nua i { background: var(--xanh); box-shadow: 0 0 0 4px rgba(21,128,61,.16); }
   .nua.luot { background: #fffdf4; }
@@ -165,7 +167,9 @@
   .tin .ghi { display: block; font-size: 13px; font-weight: 400; color: var(--ink2); margin-top: 4px; letter-spacing: 0; }
   .tin .loi { display: inline-block; font-size: 13px; font-weight: 600; color: var(--do); background: var(--do2); border-radius: 8px; padding: 3px 8px; margin-top: 6px; letter-spacing: 0; }
   .nut-hang { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .tin .nut-nho { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; margin: 0; min-height: 34px; letter-spacing: 0; color: var(--ink); }
+  .tin .nut-nho { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 500; margin: 0; min-height: 36px; letter-spacing: 0; color: var(--ink); position: relative; }
+  /* Vùng bấm thật cao 44 px (khung nhìn vẫn gọn 36 px); hàng nút cách nhau 8 px nên vùng bấm không chồng lên nhau. */
+  .tin .nut-nho::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: -3px; right: -3px; }
   .tin > .nut-nho { margin: 8px 6px 0 0; }
   .tin .nut-nho svg.i { width: 15px; height: 15px; }
   .tin .nut-nho.da-bao { color: var(--do); border-color: var(--do); }
@@ -246,8 +250,10 @@
   .thanh-nghe.doc .tn-chinh { background: var(--ngoc); }
   .thanh-nghe.doc .tn-hinh svg { animation: dap-loa .9s ease-in-out infinite; }
   .thanh-nghe.dung .tn-chinh { background: transparent; color: var(--ink2); border: 1.5px dashed var(--line2); }
-  .tn-ng { flex: none; display: flex; flex-direction: column; gap: 4px; }
-  .tn-ng button { min-width: 48px; min-height: 27px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink2); padding: 0 8px; }
+  /* Công thái học (05/12/2026): hai nút xếp chồng chỉ cao 27 px (khoảng 5 mm trên điện thoại thật), dễ bấm nhầm nút kia.
+     Đặt cạnh nhau, mỗi nút cao bằng thanh nghe (58 px, khoảng 10 mm, đúng mức khuyên dùng cho ngón cái). */
+  .tn-ng { flex: none; display: flex; gap: 4px; }
+  .tn-ng button { min-width: 44px; min-height: 58px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; font-size: 14px; font-weight: 700; color: var(--ink2); padding: 0 6px; }
   .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .tn-ng .dai { display: none; }
 
@@ -336,6 +342,67 @@
     .lop { align-items: center; }
     .hop { border-radius: 22px; }
   }
+
+  /* ===== Giọng của bạn (giong.js, 05/12/2026) ===== */
+  html[data-ng="vi"] .gi .e, html[data-ng="en"] .gi .v { display: none !important; }
+  #nut-giong .chev { flex: none; margin-left: auto; width: 20px; height: 20px; color: var(--ink3); }
+  .gi .hop { max-width: 600px; }
+  .gi-than { padding-top: 12px; }
+  .gi-buoc { list-style: none; display: flex; gap: 6px; margin: 0 0 12px; padding: 0; counter-reset: b; }
+  .gi-buoc li { flex: 1; font-size: 13px; font-weight: 600; color: var(--ink3); border-top: 3px solid var(--line); padding-top: 6px; counter-increment: b; }
+  .gi-buoc li::before { content: counter(b) ". "; }
+  .gi-buoc li.dang { color: var(--ink); border-color: #e9c437; }
+  .gi-buoc li.xong { color: var(--xanh); border-color: var(--xanh); }
+  .gi-ghi { font-size: 14px; color: var(--ink2); margin: 8px 0; line-height: 1.5; }
+  .gi-nhan { display: block; font-size: 14px; font-weight: 700; margin: 14px 0 6px; }
+  .gi-o { width: 100%; min-height: 48px; border: 1.5px solid var(--line2); border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 17px; background: var(--bg); color: var(--ink); }
+  .gi-o:focus { outline: none; border-color: var(--ink); }
+  .gi-chon { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gi-chon.bon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gi-chon button { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 12px; padding: 8px 12px; min-height: 48px; color: var(--ink); }
+  .gi-chon button b { display: block; font-size: 15px; }
+  .gi-chon button span { display: block; font-size: 13px; color: var(--ink2); }
+  .gi-chon button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; background: var(--vang2); }
+  .gi-dong-y { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0 4px; font-size: 14px; color: var(--ink2); line-height: 1.5; cursor: pointer; }
+  .gi-dong-y input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--xanh); }
+  .gi-dong-y a { color: var(--ink); }
+  .gi-loi { font-size: 14px; font-weight: 600; color: var(--do); background: var(--do2); border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
+  .gi-bai { font-size: 20px; line-height: 1.65; color: var(--ink); background: var(--bg3); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 8px 0; }
+  .gi-bai span { transition: color .2s ease; }
+  .gi-bai span.dung { color: var(--xanh); }
+  .gi-bai span.nham { color: var(--vang-chu); text-decoration: underline wavy #e0b23a; text-underline-offset: 4px; }
+  .gi-dang { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; color: var(--ink2); visibility: hidden; }
+  .gi-dang.bat { visibility: visible; }
+  .gi-dh { flex: none; font-weight: 700; color: var(--do); font-variant-numeric: tabular-nums; }
+  .gi-dh::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--do); margin-right: 6px; animation: nhay 1s ease-in-out infinite; }
+  .gi-nghe { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+  .gi-hoi { font-size: 22px; font-weight: 700; line-height: 1.35; margin: 14px 0; }
+  .gi-muc { height: 10px; border-radius: 999px; background: var(--bg2); overflow: hidden; }
+  .gi-muc i { display: block; height: 100%; width: 0; background: var(--xanh); transition: width .12s linear; }
+  .gi-dh2 { font-size: 14px; color: var(--ink2); min-height: 20px; margin: 6px 0 0; }
+  .gi .hop-chan .dang-doc, .gi-nut .dang-doc { background: var(--do); border-color: var(--do); color: #fff; }
+  .gi-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  .gi-so div { background: var(--bg2); border-radius: 14px; padding: 12px 14px; }
+  .gi-so b { display: block; font-size: 28px; line-height: 1.1; }
+  .gi-so span { font-size: 13px; color: var(--ink2); }
+  .gi-ds { margin: 4px 0 8px; padding-left: 20px; font-size: 15px; }
+  .gi-ds li { margin: 4px 0; }
+  .gi-ds s { color: var(--ink3); }
+  .gi-ds span { font-size: 13px; color: var(--ink2); }
+  .gi-nk { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13.5px; color: var(--ink2); }
+  .gi-nk li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .gi-nk time { font-weight: 700; color: var(--ink); margin-right: 6px; }
+  .gi-nguoi { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin: 0 0 10px; }
+  .gi-nguoi-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gi-nguoi-dau b { font-size: 18px; }
+  .gi-the { font-size: 13px; font-weight: 600; color: var(--ink2); background: var(--bg2); border-radius: 999px; padding: 3px 10px; }
+  .gi-the.dang { color: var(--xanh); background: var(--xanh2); }
+  .gi-nut { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .gi-nut button { min-height: 44px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; color: var(--ink); }
+  .gi-nut .xoa { color: var(--do); border-color: #f1c8c0; }
+  .gi .tot { color: var(--xanh); }
+  .gi-cham { display: inline-block; height: 8px; border-radius: 999px; background: var(--xanh); vertical-align: middle; }
+  .gi-ten-noi { display: inline-block; font-size: 12px; font-weight: 700; color: var(--ngoc); background: #e6f4f1; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -380,6 +447,12 @@
       <span class="cong-tac" aria-hidden="true"><i></i></span>
     </button>
 
+    <button type="button" class="the" id="nut-giong">
+      <span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17.5 8.2v3.6M20.5 6.5v7M14.5 9.4v1.2"/></svg></span>
+      <span><b><span class="v">Giọng của bạn</span><span class="e">Your voice</span></b><span class="mo" id="giong-mo"><span class="v">Đọc một đoạn khoảng 30 giây để Bebyo nhớ tên, giọng và cách bạn phát âm, nghe bạn đúng hơn mỗi lần dùng.</span><span class="e">Read for about 30 seconds so Bebyo learns your name, voice and pronunciation, and hears you better each time.</span></span></span>
+      <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+
     <details class="tuy-chon">
       <summary><span class="v">Tùy chọn khác</span><span class="e">More options</span></summary>
       <button class="the" id="nut-bat-dau-bam" type="button">
@@ -399,7 +472,7 @@
 <!-- ===== Màn hình nói chuyện ===== -->
 <section id="noi-chuyen" class="an" aria-label="Cuộc nói chuyện">
   <div class="nua tren" lang="en">
-    <div class="nhan-nua"><i></i>Guest · English</div>
+    <div class="nhan-nua"><i></i><span id="ten-khach">Guest</span> · English</div>
     <div class="dong" id="dong-en"><p class="trong">Just speak English.<br>Your words will be translated into Vietnamese.</p></div>
     <div class="dang-nghe" id="nghe-en"></div>
     <form class="o-go an" id="form-en"><input id="nhap-en" lang="en" placeholder="Type in English…" enterkeyhint="send" autocomplete="off"><button>Send</button></form>
@@ -415,7 +488,7 @@
   </div>
 
   <div class="nua duoi" lang="vi">
-    <div class="nhan-nua"><i></i>Bạn · Tiếng Việt<span class="nganh" id="ten-nganh"></span></div>
+    <div class="nhan-nua"><i></i><span id="ten-ban">Bạn</span> · Tiếng Việt<span class="nganh" id="ten-nganh"></span></div>
     <div class="dong" id="dong-vi"><p class="trong">Cứ nói tiếng Việt.<br>Khách sẽ nghe bằng tiếng Anh.</p></div>
     <div class="dang-nghe" id="nghe-vi"></div>
     <form class="o-go an" id="form-vi"><input id="nhap-vi" lang="vi" placeholder="Gõ câu tiếng Việt…" enterkeyhint="send" autocomplete="off"><button>Dịch</button></form>
@@ -444,6 +517,8 @@
         <button type="button" data-xh="giu" aria-pressed="false"><b>Giữ nguyên</b><span>Không đổi gì trước khi dịch</span></button>
       </div>
       <p class="cd-ghi">Tiếng Anh chỉ có "I" và "you". Bebyo đổi cách xưng hô và bỏ "dạ, ạ, nhé, anh ơi" trước khi dịch, để bản tiếng Anh gọn và đúng kiểu nói chuyên nghiệp.</p>
+      <p class="cd-nhom">Giọng nói đã lưu</p>
+      <button class="cd-muc" id="nut-giong-cd" type="button"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17.5 8.2v3.6M20.5 6.5v7M14.5 9.4v1.2"/></svg></span><span><b>Giọng của bạn</b><span class="mo">Bebyo nhớ tên, giọng và cách bạn phát âm để nghe đúng hơn. Thêm người, đọc bài kiểm tra, xóa.</span></span><span class="gt" id="gt-giong">Chưa lưu</span></button>
       <p class="cd-nhom">Đọc và nghe</p>
       <button class="cd-muc" id="nut-doc" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span><b>Tự đọc to bản dịch</b><span class="mo">Bật sẵn: nói xong là máy đọc bản dịch cho người kia. Tắt nếu chỉ muốn hiện chữ.</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
       <button class="cd-muc" id="nut-cham" type="button" aria-pressed="false"><span class="the-hinh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l-4-4"/></svg></span><span><b>Đọc chậm</b><span class="mo">Cho người nghe chưa quen giọng</span></span><span class="cong-tac" aria-hidden="true"><i></i></span></button>
@@ -488,6 +563,7 @@
 
 <script src="thuat-ngu.js"></script>
 <script src="goi-y.js"></script>
+<script src="giong.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

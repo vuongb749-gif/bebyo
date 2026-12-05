@@ -24,6 +24,14 @@
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600);
   }
 
+  /* Giọng đã lưu của từng người (giong.js, chủ dự án yêu cầu 05/12/2026): sửa chữ máy nghe theo cách người đó phát âm,
+     chọn cách nghe hợp với từ người đó hay dùng, nhớ nhịp nói, ghi tên người nói; học thêm mỗi lần người đó sửa câu. */
+  var G = window.BebyoGiong ? window.BebyoGiong({
+    dangNoi: function () { return !$('noi-chuyen').classList.contains('an'); },
+    nganh: function () { return Object.keys(NGANH).map(function (k) { return { ma: k, vi: NGANH[k].vi }; }); },
+    dongCaiDat: function () { $('cai-dat').classList.add('an'); }
+  }) : null;
+
   /* ===== Màn hình chính ===== */
   // Nút VI/EN: đổi chữ trên màn hình chính, nhớ chung với trang giới thiệu (bebyo-ngon-ngu).
   function datNgonNgu(ng) {
@@ -119,15 +127,18 @@
     datNutDoc();
     tuDong = { bat: false, ben: 'vi' };
     moiCuoc();
+    if (G) G.batDauCuoc();
     datNutMic();
     giuManHinh(true);
     // Chế độ tự động: bắt đầu nghe tiếng Việt ngay.
-    if (NhanGiong && cheDoNghe === 'tu-dong') { batTuDong('vi'); if (AI.bat) { aiTaiBoNao(); aiMoMicro(); } }
+    // Máy tính đã lưu dấu giọng: mở thêm micro song song để ghi tên người nói (điện thoại thì không, để không giành micro).
+    if (NhanGiong && cheDoNghe === 'tu-dong') { batTuDong('vi'); if (AI.bat) { aiTaiBoNao(); aiMoMicro(); } else if (G && G.coDau() && !LA_DT) aiMoMicro(); }
     aiBaoTrangThai();
   }
 
   $('nut-ket-thuc').onclick = function () {
     tuDong.bat = false; tuDong.anTam = false; bam.dung = true; dungNghe(true); dangNghe = null;
+    if (G) G.ketThucCuoc();
     moiCuoc();
     aiDongMicro();
     if (coDocTo) speechSynthesis.cancel();
@@ -349,7 +360,10 @@
       var o = $('nhap-' + ben), cau = o.value.trim();
       if (!cau || dangDich) return;
       o.value = '';
-      xuLy(ben, cau);
+      // Sửa câu máy nghe sai: Bebyo học cách người này phát âm (chỉ khi sửa vài chữ, không phải gõ câu khác).
+      if (G && choSua && choSua.tu === ben && G.hocSua(ben, choSua.goc, cau)) thongBao(ben === 'vi' ? 'Bebyo đã nhớ cách bạn phát âm chữ này, lần sau tự sửa' : 'Bebyo learned this word, it will fix it next time');
+      choSua = null;
+      xuLy(ben, cau, false, { go: true });
     };
   });
 
@@ -430,7 +444,7 @@
   }
 
   /* Ghép kết quả: trên Android, chế độ nghe dài hay trả về câu sau đã chứa câu trước, nên chỉ giữ câu dài hơn. */
-  function ghepKetQua(e) {
+  function ghepKetQua(e, ben) {
     var cuoi = [], tam = '', tinCay = 1;
     for (var i = 0; i < e.results.length; i++) {
       var t = e.results[i][0].transcript.trim();
@@ -438,10 +452,12 @@
       if (e.results[i].isFinal) {
         var c = e.results[i][0].confidence;
         if (c > 0 && c < tinCay) tinCay = c;
+        // Giọng đã lưu: sửa chữ theo cách người này phát âm, chọn trong các cách máy nghe cách hợp với từ người đó hay dùng.
+        if (G && ben) { var cach = []; for (var k = 0; k < e.results[i].length; k++) cach.push({ t: String(e.results[i][k].transcript || '').trim(), c: e.results[i][k].confidence }); t = G.chon(cach, ben) || t; }
         var truoc = cuoi[cuoi.length - 1];
         if (truoc && t.toLowerCase().indexOf(truoc.toLowerCase()) === 0) cuoi[cuoi.length - 1] = t;
         else if (!truoc || truoc.toLowerCase().indexOf(t.toLowerCase()) !== 0) cuoi.push(t);
-      } else tam += (tam ? ' ' : '') + t;
+      } else tam += (tam ? ' ' : '') + (G && ben ? G.sua(t, ben) : t);
     }
     return { cuoi: cuoi.join(' '), ds: cuoi, tam: tam, tinCay: tinCay };
   }
@@ -453,7 +469,8 @@
     r.lang = LANG[ben];
     r.interimResults = true;
     r.continuous = lienTuc;
-    r.maxAlternatives = 1;
+    // Người đã lưu giọng (đủ từ hay dùng): xin máy nghe 3 cách nghe để chọn cách hợp với người đó.
+    r.maxAlternatives = G && G.nhieuCachNghe(ben) ? 3 : 1;
     var kq = { cuoi: '', ds: [], tam: '', tinCay: 1 }, loi = '', daXong = false, cho = null;
     function ket() {
       if (daXong) return; daXong = true;
@@ -469,7 +486,7 @@
     r.onresult = function (e) {
       r.coTieng = true;
       r.tCuoi = performance.now();
-      kq = ghepKetQua(e); hienTam((kq.cuoi + ' ' + kq.tam).trim(), kq);
+      kq = ghepKetQua(e, ben); hienTam((kq.cuoi + ' ' + kq.tam).trim(), kq);
       // Ngừng nói: câu đã chốt thì gửi sau 0,8 giây, câu còn đang nghe dở thì sau 1,2 giây (chủ dự án muốn có tiếng đọc trong khoảng 3 giây, 03/12/2026).
       // Gửi ngay bằng chữ đang có, tắt máy nghe luôn, không chờ trình duyệt báo xong (có máy chờ thêm cả giây).
       if (choChot) {
@@ -721,9 +738,12 @@
   var loiLienTiep = 0;
   var DOAN, hangDoc = [], henDoc = null, henDoi = null;
   function moiCuoc() {
+    // Giọng đã lưu: nhịp ngừng rồi nói tiếp của người dùng máy được nhớ qua các cuộc, cuộc mới bắt đầu từ thói quen đó.
+    if (G && DOAN) G.luuNhip(DOAN.noiTiep, DOAN.hat);
+    var hat = G ? G.nhipBanDau() : null;
     // Số đếm ban đầu: sau câu tiếng Việt, khoảng 7/10 lần là khách đáp; sau câu tiếng Anh, khoảng 3/4 lần là người Việt đáp.
     // tBanGiao: lúc lượt nói được trao cho người kia (bắt đầu đọc bản dịch, hoặc đổi bên khi không đọc to).
-    DOAN = { sau: { vi: { tiep: 1, doi: 2.5 }, en: { tiep: 1, doi: 3 } }, noiTiep: { co: 1, khong: 3 }, cuoi: null, tCuoi: 0, tBanGiao: 0, boQua: false };
+    DOAN = { sau: { vi: { tiep: 1, doi: 2.5 }, en: { tiep: 1, doi: 3 } }, noiTiep: hat ? { co: hat.co, khong: hat.khong } : { co: 1, khong: 3 }, hat: hat, cuoi: null, tCuoi: 0, tBanGiao: 0, boQua: false };
     hangDoc = []; clearTimeout(henDoc); clearTimeout(henDoi); henDoc = henDoi = null; tuDong.choMo = false; tuDong.docNgay = false; clearTimeout(tuDong.henNghe);
   }
   moiCuoc();
@@ -836,6 +856,8 @@
     setTimeout(chayTuDong, 0);
     return xuLy(that, cau, aiNghe, tc);
   }
+  // Độ chắc tối thiểu của máy nghe: người đã lưu giọng mà máy hay báo độ chắc thấp (đo khi đọc bài) thì hạ xuống một chút.
+  function nguongTinCay(ben) { var md = ben === 'en' ? 0.5 : 0.4; return G ? G.nguongTinCay(ben, md) : md; }
   function chayTuDong() {
     if (!tuDong.bat || dangDoc || dangDich || bo || tuDong.docNgay || cheDoNghe !== 'tu-dong') return;
     if ($('noi-chuyen').classList.contains('an')) return;
@@ -921,7 +943,7 @@
         datNutMic(); setTimeout(chayTuDong, 250);
       }
       // Máy nghe rất không chắc: thường là người nói ngôn ngữ kia. Không dịch bừa.
-      if (cau && tinCay < (ben === 'en' ? 0.5 : 0.4) && doanNgonNgu(cau, ben) === ben && !(AI.bat && AI.trangThai === 'san')) { moiNoiLai(KHAC[ben]); return; }
+      if (cau && tinCay < nguongTinCay(ben) && doanNgonNgu(cau, ben) === ben && !(AI.bat && AI.trangThai === 'san')) { moiNoiLai(KHAC[ben]); return; }
       if (loiNang(loi)) {
         tuDong.bat = false; datNutMic();
         oNghe.textContent = LOI_MIC[loi][ben === 'vi' ? 0 : 1];
@@ -933,7 +955,9 @@
         // Người vừa nói nói tiếp trong nhịp chờ: lần sau chờ lâu hơn một chút.
         if (daNoiTiep && that === DOAN.cuoi && DOAN.tBanGiao < DOAN.tCuoi) DOAN.noiTiep.co++;
         var am = truoc ? true : AI.bat ? (AI.doanThu ? AI.doanThu(ben) : aiLayDoan(mauDau)) : null;
-        if (!am || AI.trangThai !== 'san') { nhanCau(that, cau, false, { dichSan: dichSan(that), tNgung: tNgung }); return; }
+        // Đã lưu dấu giọng (máy tính có micro mở song song): giữ đoạn vừa nói để ghi tên người nói lên câu.
+        var amG = G && G.coDau() ? (AI.doanThu ? AI.doanThu(ben) : AI.ngu && AI.ngu.luong ? aiLayDoan(mauDau) : null) : null;
+        if (!am || AI.trangThai !== 'san') { nhanCau(that, cau, false, { dichSan: dichSan(that), tNgung: tNgung, amG: amG }); return; }
         // Có AI: dịch trước trong lúc AI nghe lại, để không phải chờ thêm.
         var san = dichSan(that); if (san) san.catch(function () {});
         dangDich = true; datNutMic();
@@ -942,11 +966,11 @@
           if (!tuDong.bat) { datNutMic(); return; }
           if (kq && kq.tieng !== ben && Math.abs(kq.diem) >= 1.5) {
             // Máy của trình duyệt nghe nhầm tiếng: AI nghe ra tiếng Anh thì dùng luôn chữ của AI, tiếng Việt thì mời nói lại.
-            if (kq.tieng === 'en' && kq.chu) { nhanCau('en', kq.chu, true, { tNgung: tNgung }); return; }
+            if (kq.tieng === 'en' && kq.chu) { nhanCau('en', kq.chu, true, { tNgung: tNgung, amG: amG }); return; }
             moiNoiLai(kq.tieng);
             return;
           }
-          nhanCau(that, cau, false, { dichSan: san, tNgung: tNgung });
+          nhanCau(that, cau, false, { dichSan: san, tNgung: tNgung, amG: amG });
         });
         return;
       }
@@ -1225,7 +1249,9 @@
   function dichCau(cau, tu, gap) {
     var goc = chuanHoaNghe(cau, tu), den = KHAC[tu];
     gap = gap || timThuatNgu(goc, tu);
-    var nen = tu === 'vi' ? truocDichVi(chuanXungHo(goc)) : goc;
+    var nen = tu === 'vi' ? themDauHoi(truocDichVi(chuanXungHo(goc)), goc) : goc;
+    var ngan = tu === 'vi' ? dapNgan(nen) : '';
+    if (ngan) return Promise.resolve(ngan);
     var sau = function (x) { return tu === 'en' ? lamMuotVi(suaThuatNguVi(goc, x)) : suaEn(goc, suaXungHoEn(goc, x)); };
     var sach = dich(nen, tu, den).then(sau);
     if (!gap.length) return sach;
@@ -1250,6 +1276,30 @@
     [/(^|[^\p{L}])uống nước gì(?=$|[^\p{L}])/giu, '$1uống gì']
   ];
   function truocDichVi(x) { TRUOC_VI.forEach(function (p) { x = x.replace(p[0], p[1]); }); return x; }
+  /* Câu hỏi có/không, câu hỏi đuôi ("căn này còn trống không em"): bỏ chữ xưng hô ở cuối rồi thì máy dịch hiểu thành câu kể
+     ("This apartment is still empty", chấm thật 05/12/2026). Câu gốc có chữ hỏi ở cuối thì thêm dấu "?" trước khi dịch.
+     Chỉ chiều Việt sang Anh: câu tiếng Anh thêm "?" lại dịch kém hơn ("có thể mua một căn hộ ở đây?" thay vì "... không"). */
+  var VI_KHONG_PHAI_HOI = /(?:bất cứ|bất kỳ|bất kì)\s+(?:\S+\s+)?(?:gì|nào|ai|đâu)(?:\s+\S+)?$|(?:không|chẳng|chả)\s+(?:có\s+)?(?:\S+\s+)?(?:gì|ai|nào)$/;
+  function laCauHoiVi(goc) {
+    var s = chuThuong(String(goc || '')).replace(/\s+/g, ' ').trim();
+    if (/\?$/.test(s)) return true;
+    s = s.replace(/[.!;:…]+$/, '').trim();
+    return VI_HOI.test(s) && !VI_KHONG_HOI.test(s) && !VI_PHU_DINH.test(s) && !VI_KHONG_PHAI_HOI.test(s) && !VI_LUNG.test(s);
+  }
+  function themDauHoi(nen, goc) { return /[.!?…;:,]\s*$/.test(nen) || !laCauHoiVi(goc) ? nen : nen.replace(/\s*$/, '?'); }
+  /* Câu đáp ngắn: máy dịch dịch từng chữ ("dạ không ạ" còn "Không" ra "Are not", "Có" ra "Have", "Không có" ra "Do not have",
+     chấm thật 05/12/2026). Bỏ "dạ", "ạ", tiếng gọi rồi mà chỉ còn câu đáp ngắn thì dùng bản dịch sẵn, đúng trong mọi tình huống. */
+  var DAP_NGAN = { 'không': 'No.', 'không có': 'No.', 'không phải': 'No.', 'có': 'Yes.', 'có chứ': 'Yes, of course.', 'vâng': 'Yes.', 'dạ': 'Yes.',
+    'dạ vâng': 'Yes.', 'vâng ạ': 'Yes.', 'ừ': 'Yes.', 'được': 'Okay.', 'được rồi': 'Okay.', 'rồi': 'Yes, already.', 'có rồi': 'Yes, already.',
+    'xong rồi': "It's done.", 'chưa': 'Not yet.', 'chưa có': 'Not yet.', 'đúng': "That's right.", 'đúng rồi': "That's right.", 'đúng vậy': "That's right.",
+    'không sao': 'No problem.', 'không sao đâu': 'No problem.', 'không có gì': "It's nothing.", 'không có gì đâu': "It's nothing." };
+  function dapNgan(nen) {
+    var s = chuThuong(String(nen || '')).replace(/[.!?…,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (DAP_NGAN[s]) return DAP_NGAN[s];
+    // Chọn "Giữ nguyên" cách xưng hô thì "dạ", "ạ", tiếng gọi còn nguyên: bỏ đi rồi tra lại ("dạ không ạ", "rồi anh").
+    s = s.replace(/(?:\s+(?:ạ|nhé|nha|ha|anh|chị|em|bạn|ông|bà|cô|chú|quý khách))+$/, '').replace(/^(?:dạ|thưa(?:\s+(?:anh|chị|em|bạn|ông|bà|cô|chú|quý khách))?)\s+(?=\S)/, '');
+    return DAP_NGAN[s] || '';
+  }
   // Sửa bản tiếng Anh theo câu gốc: "nhà mẫu" luôn là "show unit".
   var SUA_VI_EN = [
     [/nhà mẫu|căn hộ mẫu|căn mẫu/i, /\b(?:model house|model apartment|sample house|sample apartment|unit show|show house)\b/gi, 'show unit'],
@@ -1651,6 +1701,7 @@
     var muc = { gio: new Date(), tu: tu, goc: goc, dich: '', loi: [], gap: gap, nganh: trangThai.nganh };
     if (aiNghe) muc.ai = true;
     var o = veTin(muc);
+    if (G && !tc.go) { G.ghiCau(tu, goc); if (tc.amG) G.ganTen(o.minh, tu, tc.amG); }
     // Chế độ tự động: không khóa máy nghe trong lúc dịch, máy nghe tiếp ngay để bắt người vừa nói nói tiếp (04/12/2026).
     var tuDongNghe = cheDoNghe === 'tu-dong', khoa = !tuDongNghe;
     if (khoa) { dangDich = true; datNutMic(); }
@@ -1764,10 +1815,12 @@
     if (ten) n.innerHTML = hinh(ten);
     n.appendChild(document.createTextNode(chu)); n.onclick = bam; return n;
   }
+  var choSua = null;
   function suaCau(muc) {
     var o = $('nhap-' + muc.tu);
     moGo(muc.tu, true);
     o.value = muc.goc; o.focus();
+    choSua = { tu: muc.tu, goc: muc.goc };
   }
   function capNhatTin(o, muc, sai) {
     var den = KHAC[muc.tu];
@@ -1923,6 +1976,6 @@
       (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { thongBao('Đã chép đường dẫn'); }, function () { prompt('Chép đường dẫn này:', l); });
     };
   })();
-  window.__bebyo = { goiY: cacGoiY, chuDe: chuDeCuoc, aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan, nghe: function () { return { ben: tuDong.ben, bat: tuDong.bat, dang: dangNghe, docNgay: !!tuDong.docNgay }; },
+  window.__bebyo = { suaCau: suaCau, giong: function () { return G; }, goiY: cacGoiY, chuDe: chuDeCuoc, aiKiem: aiKiem, aiBat: aiBat, aiTrangThai: function () { return AI.trangThai; }, aiLoi: function () { return AI.loiCuoi; }, aiDoanThu: function (fn) { AI.doanThu = fn; }, thu: xuLy, batDau: batDau, bienBan: function () { return bienBan; }, kiemLoi: kiemLoi, chiaDoan: chiaDoan, noiSan: noiSan, nghe: function () { return { ben: tuDong.ben, bat: tuDong.bat, dang: dangNghe, docNgay: !!tuDong.docNgay }; },
     boMay: { tai: bmTai, dich: dichBoMay, baoVe: baoVe, traLai: traLai, trangThai: function () { return BM.trangThai; }, phan: function () { return BM.phan; } } };
 })();
