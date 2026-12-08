@@ -27,6 +27,15 @@ Lên mạng tại https://vuongb749-gif.github.io/bebyo/ (GitHub Pages, lấy t�
 - Kiểm thử không cần micro: `window.__bebyo.batDau()` rồi `window.__bebyo.thu('vi', 'câu')`.
 - Chưa có: chế độ mỗi người một điện thoại (cần máy chủ), nhận giọng từng người trên điện thoại (máy tính đã có, xem "Giọng của bạn"), dịch bằng giọng của chính mình, dịch AI chất lượng cao (cần tài khoản trả phí của chủ dự án).
 
+## Hai bên tách biệt (08/12/2026, MẶC ĐỊNH và là cách dùng duy nhất người dùng thấy)
+- Chủ dự án: bỏ việc máy/AI đoán ai đang nói, không cần phức tạp nữa. Ai nói thì bấm nút bên mình (người Việt `#mic-vi`, khách `#mic-en`), tránh trùng lặp.
+- Ngừng 3 giây (`HB_NGUNG`, đúng 3 giây theo yêu cầu) là tự dịch đoạn vừa nói. Máy VẪN NGHE trong lúc dịch và đọc (`docTo` không tắt máy nghe khi `cheDoNghe === 'hai-ben'`): nói tiếp thì đoạn sau được giữ, dịch song song nhưng ghi biên bản và đọc to đúng thứ tự (`hb.chuoiGhi`, `hb.chuoiDoc`). Bấm lại nút bên mình là dừng và dịch ngay phần vừa nói; bấm nút bên kia là dịch phần đang nói dở rồi chuyển bên (chờ 250 ms cho máy nhả micro).
+- Code: `hbBam`, `hbNghe` (mở lại máy nghe ngay khi trình duyệt tự ngắt, phần chưa gửi giữ ở `hb.cho`), `hbKetQua`, `hbPhanMoi` (phần mới của lần nghe, bỏ phần đã gửi theo chữ đầu, lệch thì theo số chữ), `hbGuiDoan`, `hbGui` (cũng nhận câu gõ tay qua `xuLy`).
+- Tiếng vọng: máy nghe trong lúc máy đọc nên có thể nghe lại tiếng đọc. Đoạn nghe được hoàn toàn trong lúc đọc (hoặc 0,8 giây sau) mà nửa số chữ trùng với 4 câu vừa đọc, hoặc độ chắc dưới 0,6, thì bỏ (`hbLaTiengVong`). Chưa thử trên điện thoại thật; nếu vẫn nghe lại tiếng đọc thì giảm âm lượng hoặc dùng tai nghe cho khách.
+- Bố cục: hai nửa giống nhau, mỗi nửa một nút lớn (đen: chờ; xanh có sóng: đang nghe, kèm dòng "Ngừng 3 giây là dịch · bấm để dừng"), nửa đang nghe sáng vàng nhạt (`.luot`), nửa đang được đọc cho nghe có nhãn "Đang đọc cho bạn" / "Reading aloud" (`.dang-doc`). Không còn thanh nghe chung; máy tính hai cột, mỗi cột một nút cùng hàng.
+- Cách cũ (`tu-dong` máy tự đoán, `bam`, AI lọc tiếng, Luôn nghe tiếng Việt) bị ẩn bằng CSS, code giữ lại cho bài thử: đặt `localStorage['bebyo-cach-nghe-2']` = `"tu-dong"`. Khóa cũ `bebyo-cach-nghe` không còn đọc, nên máy người dùng nào cũng vào cách mới. Có thể xóa hẳn code cũ sau khi chủ dự án dùng ổn.
+- Bài thử: `bebyo.mjs` khối "Hai bên tách biệt"; thử riêng nhanh `C:/Projects/bebyo-ghi-chu/cong-cu/thu-hai-ben.mjs` (đặt ANH_DIR để chụp màn hình).
+
 ## Một lệnh làm hết (từ 03/12/2026)
 - Trong Claude: gõ `/bebyo <việc cần làm>` (skill ở `C:\Users\Admin\.claude\skills\bebyo\SKILL.md`).
 - Trên máy: `node C:\Projects\bebyo-ghi-chu\cong-cu\bebyo.mjs "lời nhắn"` hoặc bấm đúp `C:\Projects\bebyo-ghi-chu\DAY-LEN-BEBYO.cmd`. Lệnh tự chặn file riêng tư (số điện thoại, khóa bí mật, sổ khách), thử trên khuôn điện thoại (phông chữ, VI/EN, kiểm con số, vào màn hình nói chuyện, dịch thật, trang giới thiệu, lỗi trong trang), đạt hết mới commit, đẩy lên main, chờ trang lên mạng rồi in link. `... bebyo.mjs kiem-tra` chỉ kiểm tra.

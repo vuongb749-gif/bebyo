@@ -225,6 +225,18 @@
   .mic.moi { animation: moi-bam 1.3s ease-in-out infinite; }
   @keyframes moi-bam { 50% { box-shadow: 0 0 0 7px rgba(21,128,61,.28); } }
   #noi-chuyen.tu-dong .go { width: 44px; min-height: 44px; border-radius: 999px; }
+  /* Hai bên tách biệt (08/12/2026): mỗi nửa một nút giống hệt nhau, ai nói thì bấm nút bên mình.
+     Nút đen là đang chờ, nút xanh có sóng là đang nghe bên đó; nửa đang nghe sáng vàng nhạt; nửa đang được đọc cho nghe có nhãn loa. */
+  .mic span { text-align: left; line-height: 1.2; }
+  .mic small { display: block; font-size: 13px; font-weight: 500; opacity: .92; margin-top: 2px; }
+  #noi-chuyen.hai-ben .mic { min-height: 64px; }
+  #noi-chuyen.hai-ben .nua:not(.luot) .mic { background: var(--ink); }
+  .nua.dang-doc .nhan-nua::after { margin-left: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ngoc); animation: dap-loa .9s ease-in-out infinite; }
+  .nua.duoi.dang-doc .nhan-nua::after { content: "Đang đọc cho bạn"; }
+  .nua.tren.dang-doc .nhan-nua::after { content: "Reading aloud"; }
+  #noi-chuyen.hai-ben .nua.dang-doc .nhan-nua .nganh { margin-left: 8px; }
+  /* Cách nghe cũ (máy tự đoán ai nói, AI lọc tiếng, bấm để nói) không còn dùng: ẩn khỏi giao diện. */
+  #nut-ai-chinh, #nut-bat-dau-bam, #nut-cach-nghe, #nut-giu-viet, #nut-ai { display: none !important; }
 
   /* Thanh công cụ giữa hai nửa */
   .thanh { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg); }
@@ -333,6 +345,7 @@
     .nhan-nua { padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
     .tin.cua-ban { font-size: 25px; }
     .tin.cua-ban:not(:last-child) { font-size: 19px; }
+    #noi-chuyen.hai-ben { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "thanh thanh" "ban khach"; }
     #noi-chuyen > .thanh-nghe { grid-area: nghe; border: 1px solid var(--line); border-radius: 22px; padding: 10px; }
     .tn-chinh { min-height: 64px; padding: 8px 22px; }
     .tn-chu { font-size: 18px; }
@@ -429,15 +442,15 @@
     <div class="muc-ten"><h2><span class="v">Cách dùng</span><span class="e">How it works</span></h2></div>
     <ol class="ba-buoc">
       <li><span><b><span class="v">Đặt máy giữa hai người</span><span class="e">Put it between you</span></b><span class="v">Nửa trên quay về phía khách, nửa dưới về phía bạn.</span><span class="e">The top half faces the guest, the bottom half faces you.</span></span></li>
-      <li><span><b><span class="v">Bạn cứ nói, khách bấm rồi nói</span><span class="e">Tap English, then speak</span></b><span class="v">Máy luôn nghe tiếng Việt, nghỉ rồi nói tiếp vẫn được. Khách bấm nút English phía khách rồi mới nói.</span><span class="e">It always listens for Vietnamese. The guest taps the English button on their side, then speaks.</span></span></li>
-      <li><span><b><span class="v">Ngừng khoảng 1 giây</span><span class="e">Pause for a second</span></b><span class="v">Bebyo dịch, hiện chữ và đọc to ngay cho người kia, rồi lại nghe tiếng Việt.</span><span class="e">Bebyo translates, shows it and reads it out right away, then listens for Vietnamese again.</span></span></li>
+      <li><span><b><span class="v">Ai nói thì bấm nút bên mình</span><span class="e">Tap your own side to speak</span></b><span class="v">Bạn bấm nút tiếng Việt, khách bấm nút English. Bấm lại để dừng.</span><span class="e">You tap Vietnamese, the guest taps English. Tap again to stop.</span></span></li>
+      <li><span><b><span class="v">Ngừng 3 giây là dịch</span><span class="e">Pause 3 seconds to translate</span></b><span class="v">Bebyo dịch và đọc to đoạn vừa nói, mà vẫn nghe tiếp: cứ nói tiếp, đoạn sau được dịch nối theo.</span><span class="e">Bebyo translates and reads it out while still listening, so keep talking and the next part follows.</span></span></li>
     </ol>
   </div>
 
   <div class="cot-phai">
     <button class="tro-chuyen" id="nut-bat-dau">
       <span class="tc-song" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
-      <span class="tc-chu"><span class="tc-ten"><span class="v">Bắt đầu trò chuyện</span><span class="e">Start talking</span></span><span class="tc-mo"><span class="v">Bạn không cần bấm, khách bấm nút English để nói. Cho phép micro khi máy hỏi.</span><span class="e">Hands-free for the host; the guest taps English to speak. Allow the microphone when asked.</span></span></span>
+      <span class="tc-chu"><span class="tc-ten"><span class="v">Bắt đầu trò chuyện</span><span class="e">Start talking</span></span><span class="tc-mo"><span class="v">Mỗi người một nút: bấm bên mình rồi nói. Cho phép micro khi máy hỏi.</span><span class="e">One button each: tap your side, then speak. Allow the microphone when asked.</span></span></span>
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
 
