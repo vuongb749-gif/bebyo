@@ -130,7 +130,7 @@
     ['vi', 'en'].forEach(function (b) { moGo(b, !NhanGiong); });
     datNutDoc();
     tuDong = { bat: false, ben: 'vi' };
-    hb.ben = null; hb.cho = ''; hb.kq = null; hb.daGui = ''; hb.tt = null; hb.chuoiDoc = Promise.resolve(); hb.chuoiGhi = Promise.resolve(); hb.dangDich = 0; hb.daDoc = [];
+    hb.ben = null; hb.cho = ''; hb.kq = null; hb.daGui = ''; hb.tt = null; hb.chuoiDoc = Promise.resolve(); hb.chuoiGhi = Promise.resolve(); hb.dangDich = 0; hb.ban = 0; hb.daDoc = [];
     moiCuoc();
     if (G) G.batDauCuoc();
     datNutMic();
@@ -1087,7 +1087,7 @@
      Máy nghe trong lúc máy đọc nên có thể nghe lại tiếng đọc: đoạn nghe được trong lúc đọc mà trùng chữ với câu vừa đọc,
      hoặc máy nghe báo rất không chắc, thì bỏ (hbLaTiengVong). */
   var HB_NGUNG = 3000;
-  var hb = { ben: null, cho: '', daGui: '', kq: null, tt: null, hen: null, chuoiDoc: Promise.resolve(), chuoiGhi: Promise.resolve(), dangDich: 0, daDoc: [], docBen: null, docXong: -1e9, tNoiCuoi: 0 };
+  var hb = { ban: 0, ben: null, cho: '', daGui: '', kq: null, tt: null, hen: null, chuoiDoc: Promise.resolve(), chuoiGhi: Promise.resolve(), dangDich: 0, daDoc: [], docBen: null, docXong: -1e9, tNoiCuoi: 0 };
   // Phần mới của lần nghe hiện tại, chưa gửi dịch.
   function hbPhanMoi() {
     var k = hb.kq; if (!k) return '';
@@ -1124,7 +1124,8 @@
     hb.tNoiCuoi = Date.now();
     nhipSong(ben);
     clearTimeout(hb.hen);
-    hb.hen = setTimeout(function () { if (hb.ben === ben) hbGuiDoan(ben); }, HB_NGUNG);
+    // Ngừng 3 giây: gửi nếu không có phiên nào đang chạy. Đang có phiên dịch và đọc thì chờ phiên đó xong (hbKhiRanh) rồi gửi hết một lần.
+    hb.hen = setTimeout(function () { if (hb.ben === ben && !hb.ban) hbGuiDoan(ben); }, HB_NGUNG);
   }
   // Gửi đoạn đang chờ đi dịch (ngừng 3 giây, bấm dừng hay đổi bên). Máy vẫn nghe tiếp.
   function hbGuiDoan(ben) {
@@ -1146,7 +1147,7 @@
     var muc = { gio: new Date(), tu: tu, goc: goc, dich: '', loi: [], gap: gap, nganh: trangThai.nganh };
     var o = veTin(muc);
     if (G && !tc.go) G.ghiCau(tu, goc);
-    hb.dangDich++;
+    hb.dangDich++; hb.ban++;
     var dich = dichCau(goc, tu, gap).then(function (kq) {
       if (tc.tNgung) { muc.treDich = Math.round(performance.now() - tc.tNgung); muc.tNgung = tc.tNgung; }
       muc.dich = kq; muc.loi = kiemLoi(goc, kq, tu, gap);
@@ -1164,8 +1165,14 @@
       mucDoc = muc; hb.docBen = den;
       hb.daDoc.push(kq); if (hb.daDoc.length > 4) hb.daDoc.shift();
       return docTo(kq, den).then(function () { hb.docXong = performance.now(); hb.docBen = null; datNutMic(); });
-    }).catch(function () {});
+    }).catch(function () {}).then(function () { hb.ban--; hbKhiRanh(); });
     return xong;
+  }
+  // Một phiên vừa xong (dịch và đọc xong): lời nhận được trong lúc đó gửi hết một lần, thành phiên tiếp theo.
+  // Người đó vẫn đang nói (chưa ngừng đủ 3 giây) thì chờ ngừng đủ 3 giây rồi gửi hết, không cắt giữa câu.
+  function hbKhiRanh() {
+    if (hb.ban || !hb.ben || !hbDangCho()) return;
+    if (Date.now() - hb.tNoiCuoi >= HB_NGUNG - 50) hbGuiDoan(hb.ben);
   }
   function hbNghe(ben, tre) {
     hb.ben = ben; hb.cho = ''; hb.kq = null; hb.daGui = ''; hb.tt = null; hb.tNoiCuoi = Date.now();
