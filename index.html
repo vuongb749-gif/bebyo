@@ -269,7 +269,7 @@
   .tn-ng button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .tn-ng .dai { display: none; }
 
-  .thong-bao { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; max-width: 90vw; text-align: center; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
+  .thong-bao { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; max-width: 90vw; text-align: center; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
 
   /* ===== Bảng trượt lên: biên bản, câu nói nhanh, cài đặt ===== */
   .lop { position: fixed; inset: 0; background: rgba(20,20,20,.42); display: flex; align-items: flex-end; justify-content: center; z-index: 6; }
@@ -416,6 +416,27 @@
   .gi .tot { color: var(--xanh); }
   .gi-cham { display: inline-block; height: 8px; border-radius: 999px; background: var(--xanh); vertical-align: middle; }
   .gi-ten-noi { display: inline-block; font-size: 12px; font-weight: 700; color: var(--ngoc); background: #e6f4f1; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+  /* Trạng thái từng giọng (08/12/2026): kiểm tra hoạt động, mức quen giọng, độ nghe đúng qua các lần đọc */
+  .gi-nhan small { font-weight: 500; font-size: 13px; color: var(--ink3); margin-left: 4px; }
+  .gi-tt { list-style: none; padding: 0; margin: 4px 0 6px; display: grid; gap: 8px; }
+  .gi-tt li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--ink2); }
+  .gi-tt li i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; font-weight: 800; background: var(--bg2); color: var(--ink3); margin-top: -1px; }
+  .gi-tt li.tot i { background: var(--xanh); color: #fff; }
+  .gi-tt li.tot span { color: var(--ink); }
+  .gi-tt li.can i { background: var(--vang); color: var(--ink); }
+  .gi-quen { margin: 2px 0 0; }
+  .gi-quen li { font-size: 13px; line-height: 1.3; }
+  .gi-xh { display: flex; align-items: flex-end; gap: 8px; margin: 6px 0 0; }
+  .gi-xh div { flex: 1; max-width: 56px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .gi-xh span { font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .gi-xh i { display: block; width: 100%; max-width: 34px; background: var(--xanh); border-radius: 6px 6px 2px 2px; }
+  .gi-xh div:last-child i { background: var(--ngoc); }
+  .gi-xh time { font-size: 13px; color: var(--ink3); }
+  .gi-nguoi .gi-so b { font-size: 24px; }
+  .gi-ngoai { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .gi-ngoai i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); }
+  .gi-ngoai.bat { color: var(--xanh); }
+  .gi-ngoai.bat i { background: var(--xanh); box-shadow: 0 0 0 3px var(--xanh2); }
 </style>
 </head>
 <body>

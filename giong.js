@@ -26,6 +26,7 @@
   function vb(vi, en) { return '<span class="v">' + vi + '</span><span class="e">' + en + '</span>'; }
   function theoNg(ng, vi, en) { return ng === 'en' ? en : vi; }
   function ngay(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function luc(t, en) { var d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? (en ? 'today ' : 'hôm nay ') + ngay(t).slice(6) : ngay(t); }
   function phanTram(x) { return Math.round(x * 100) + '%'; }
 
   /* ===== Bài đọc và câu hỏi =====
@@ -368,7 +369,7 @@
   /* Mỗi câu người đó nói xong (đã nhận): đếm từ, ghi các cách sửa vừa dùng. */
   function ghiCau(ben, cau) {
     var p = hoSo(ben); if (!p) return;
-    p.tk.cau++; demTu(p, cau);
+    p.tk.cau++; p.dungLuc = bay(); demTu(p, cau);
     if (p.tk.cau % 20 === 0) doiLuat(p);
     var vd = VUA_DUNG[ben], n = 0;
     Object.keys(vd).forEach(function (k) { if (p.hoc[k]) { p.hoc[k].dung++; n++; } });
@@ -409,8 +410,9 @@
     var cau = p.tk.cau - DAU_CUOC.cau, ts = p.tk.tuSua - DAU_CUOC.tuSua, st = p.tk.suaTay - DAU_CUOC.suaTay;
     DAU_CUOC = null;
     if (cau < 1) return;
+    p.tk.cuoc = soCuoc(p) + 1;
     ghiNhatKy(p, 'cuoc', 'Cuộc nói chuyện: ' + cau + ' câu của bạn' + (ts ? ', Bebyo tự sửa ' + ts + ' chỗ theo cách bạn phát âm' : '') + (st ? ', bạn sửa tay ' + st + ' câu' : ''));
-    luu();
+    luu(); capNhatNgoai();
   }
   /* Dọn dẹp: bỏ cách sửa đã bị chứng minh là sai nhiều lần. */
   function donDep() {
@@ -798,17 +800,84 @@
   }
   function soBaiKiem(kq) { return kq.bai === 1; }
 
+  /* Bảng trạng thái từng giọng (chủ dự án 08/12/2026: phải thấy rõ phần giọng đang chạy ổn định, không phải hiện cho có).
+     Mọi dòng đều đo từ dữ liệu thật trên máy, không ghi điều chưa xảy ra. */
+  var MUC_QUEN = [['Mới lưu', 'Saved'], ['Đã đọc bài', 'Read once'], ['Đang học khi nói', 'Learning'], ['Đã quen giọng', 'Knows your voice']];
+  function tot(p) { var c = p.bai[p.bai.length - 1]; return c ? Math.max(c.dung, c.sauSua) : 0; }
+  function mucQuen(p) {
+    if (!p.bai.length) return 0;
+    if (p.tk.cau < 20) return 1;
+    if (p.bai.length < 2 || p.tk.cau < 100 || tot(p) < 0.9) return 2;
+    return 3;
+  }
+  function viecTiep(p, m) {
+    if (m === 0) return vb('Việc nên làm: đọc bài kiểm tra khoảng 30 giây để Bebyo bắt đầu học giọng ' + esc(p.ten) + '.', 'Next: read the check text (about 30 seconds) so Bebyo starts learning.');
+    if (m === 1) return vb('Việc nên làm: nói chuyện thêm khoảng ' + (20 - p.tk.cau) + ' câu bằng nút ' + (p.ng === 'vi' ? 'tiếng Việt' : 'tiếng Anh') + ', Bebyo học tiếp từ những câu đó.', 'Next: speak about ' + (20 - p.tk.cau) + ' more sentences in conversations.');
+    if (m === 2) {
+      var vi = [], en = [];
+      if (p.bai.length < 2) { vi.push('đọc thêm 1 bài kiểm tra'); en.push('read the check text once more'); }
+      if (p.tk.cau < 100) { vi.push('nói thêm khoảng ' + (100 - p.tk.cau) + ' câu'); en.push('speak about ' + (100 - p.tk.cau) + ' more sentences'); }
+      if (tot(p) < 0.9) { vi.push('lần đọc gần nhất đạt từ 90%'); en.push('reach 90% on a check reading'); }
+      return vb('Để lên "Đã quen giọng": ' + vi.join(', ') + '.', 'To reach "Knows your voice": ' + en.join(', ') + '.');
+    }
+    return vb('Bebyo tiếp tục học mỗi lần bạn nói chuyện. Thỉnh thoảng đọc bài kiểm tra để xem độ nghe đúng.', 'Bebyo keeps learning in every conversation. Read the check text now and then to see accuracy.');
+  }
+  function soCuoc(p) { return p.tk.cuoc != null ? p.tk.cuoc : p.nhatKy.filter(function (n) { return n.loai === 'cuoc'; }).length; }
+  // Đọc lại hồ sơ từ bộ nhớ máy để chắc chắn đã lưu đủ (không chỉ nằm tạm trong trang).
+  function daLuuDu(p) {
+    try {
+      var x = JSON.parse(localStorage.getItem(KHOA)), q = null;
+      (x && x.ds || []).forEach(function (y) { if (y.id === p.id) q = y; });
+      return !!q && q.ten === p.ten && Object.keys(q.hoc).length === Object.keys(p.hoc).length && q.bai.length === p.bai.length;
+    } catch (e) { return false; }
+  }
+  function dong(loai, vi, en) { return '<li class="' + loai + '"><i aria-hidden="true">' + (loai === 'tot' ? '✓' : loai === 'can' ? '!' : '–') + '</i><span>' + vb(vi, en) + '</span></li>'; }
+  function bangTrangThai(p, dang) {
+    var ben = p.ng === 'vi' ? ['tiếng Việt', 'Vietnamese'] : ['tiếng Anh', 'English'];
+    var luat = Object.keys(p.hoc).map(function (k) { return p.hoc[k]; }), bat = luat.filter(function (l) { return luatYeu(l) || luatManh(l, p); }).length, tat = luat.length - bat;
+    var daLuu = daLuuDu(p), cuoc = soCuoc(p), m = mucQuen(p);
+    var h = '<p class="gi-nhan">' + vb('Kiểm tra hoạt động', 'Health check') + ' <small>' + vb('lúc ' + ngay(bay()).slice(6), 'at ' + ngay(bay()).slice(6)) + '</small></p><ul class="gi-tt">';
+    h += dang ? dong('tot', 'Đang dùng: mỗi lần bấm nút ' + ben[0] + ', Bebyo nghe và sửa chữ theo cách ' + esc(p.ten) + ' phát âm.', 'In use whenever the ' + ben[1] + ' button is pressed.')
+      : dong('can', 'Chưa dùng. Bấm "Dùng giọng này" để Bebyo nghe theo giọng ' + esc(p.ten) + '.', 'Not in use. Tap "Use this voice".');
+    h += daLuu ? dong('tot', 'Đã lưu đủ trên máy này (đọc lại khớp), cập nhật ' + luc(p.sua || p.tao) + '.', 'Saved on this device and verified, updated ' + ngay(p.sua || p.tao) + '.')
+      : dong('can', 'Chưa lưu được vào máy (bộ nhớ trình duyệt đầy hoặc đang mở ẩn danh). Dữ liệu sẽ mất khi tắt trang.', 'Could not save on this device (storage full or private mode).');
+    h += bat ? dong('tot', bat + ' cách sửa phát âm đang bật' + (tat ? ', ' + tat + ' tạm tắt vì có lúc sửa nhầm' : '') + '.', bat + ' pronunciation fixes active' + (tat ? ', ' + tat + ' paused' : '') + '.')
+      : dong('chua', p.bai.length ? 'Chưa có cách sửa nào: lần đọc vừa rồi máy nghe chưa nhầm chữ nào cần sửa.' : 'Chưa có cách sửa nào: hãy đọc bài kiểm tra.', 'No fixes yet.');
+    h += p.dungLuc ? dong('tot', 'Lần dùng gần nhất ' + luc(p.dungLuc) + (cuoc ? ', đã dùng trong ' + cuoc + ' cuộc nói chuyện' : '') + '.', 'Last used ' + luc(p.dungLuc, 1) + (cuoc ? ', in ' + cuoc + ' conversations' : '') + '.')
+      : cuoc ? dong('tot', 'Đã dùng trong ' + cuoc + ' cuộc nói chuyện.', 'Used in ' + cuoc + ' conversations.')
+      : dong('chua', 'Chưa dùng trong cuộc nói chuyện nào.', 'Not used in a conversation yet.');
+    h += p.dau ? dong('tot', 'Đã có dấu giọng' + (p.dauSo > 1 ? ', cập nhật ' + p.dauSo + ' lần' : '') + (NHAN.trangThai === 'san' ? ', bộ nhận giọng sẵn sàng' : '') + '.', 'Voiceprint saved' + (NHAN.trangThai === 'san' ? ', recogniser ready' : '') + '.')
+      : dong('chua', 'Chưa có dấu giọng (không bắt buộc, chỉ dùng để ghi tên người nói trên máy tính).', 'No voiceprint (optional).');
+    h += '</ul>';
+    // Mức quen giọng: 4 bậc, kèm việc nên làm tiếp.
+    h += '<p class="gi-nhan">' + vb('Mức quen giọng', 'How well Bebyo knows this voice') + '</p><ol class="gi-buoc gi-quen">' +
+      MUC_QUEN.map(function (t, i) { return '<li class="' + (i < m ? 'xong' : i === m ? 'dang' : '') + '">' + vb(t[0], t[1]) + '</li>'; }).join('') + '</ol><p class="gi-ghi">' + viecTiep(p, m) + '</p>';
+    // Số liệu.
+    h += '<div class="gi-so"><div><b>' + bat + '</b><span>' + vb('cách sửa đang bật', 'active fixes') + '</span></div><div><b>' + p.tk.cau + '</b><span>' + vb('câu đã nghe', 'sentences heard') + '</span></div><div><b>' + p.tk.tuSua + '</b><span>' + vb('lần Bebyo tự sửa', 'auto fixes') + '</span></div><div><b>' + p.tk.suaTay + '</b><span>' + vb('câu bạn sửa tay', 'manual fixes') + '</span></div></div>';
+    // Độ nghe đúng qua các lần đọc bài.
+    var bai = p.bai.slice(-8);
+    if (bai.length) {
+      var dauX = Math.max(bai[0].dung, bai[0].sauSua), cuoi = tot(p);
+      h += '<p class="gi-nhan">' + vb('Độ nghe đúng qua các lần đọc', 'Accuracy per reading') + '</p><div class="gi-xh">' +
+        bai.map(function (b) { var x = Math.max(b.dung, b.sauSua); return '<div><span>' + phanTram(x) + '</span><i style="height:' + Math.max(6, Math.round(x * 56)) + 'px"></i><time>' + ngay(b.t).slice(0, 5) + '</time></div>'; }).join('') + '</div>' +
+        '<p class="gi-ghi">' + (bai.length > 1 ? vb('Lần đầu ' + phanTram(dauX) + ', gần nhất ' + phanTram(cuoi) + (cuoi > dauX + 0.005 ? ': đang tốt lên.' : cuoi < dauX - 0.005 ? ': thấp hơn, có thể do chỗ ồn, hãy đọc lại ở chỗ yên tĩnh.' : ': giữ ổn định.'), 'First ' + phanTram(dauX) + ', latest ' + phanTram(cuoi) + '.')
+          : vb('Mới có 1 lần đọc. Đọc thêm bài kiểm tra để xem độ nghe đúng có tốt lên không.', 'Only one reading so far.')) + '</p>';
+    }
+    // Hoạt động gần đây.
+    var nk = p.nhatKy.slice(-3).reverse();
+    if (nk.length) h += '<p class="gi-nhan">' + vb('Hoạt động gần đây', 'Recent activity') + '</p><ul class="gi-nk">' + nk.map(function (n) { return '<li><time>' + ngay(n.t) + '</time> ' + esc(n.noi) + '</li>'; }).join('') + '</ul>';
+    return h;
+  }
+
   // Danh sách người đã lưu giọng, nhật ký Bebyo học được gì.
   function moHoSo() {
     if (!KHO.ds.length) { moTao(); return; }
     var html = dau(vb('Giọng nói đã lưu', 'Saved voices')) + '<div class="hop-than gi-than">' +
       KHO.ds.map(function (p) {
-        var dang = KHO.dang[p.ng] === p.id, cuoi = p.bai[p.bai.length - 1], nl = Object.keys(p.hoc).length, tuSua = p.tk.tuSua;
+        var dang = KHO.dang[p.ng] === p.id;
         return '<div class="gi-nguoi" data-id="' + p.id + '">' +
           '<div class="gi-nguoi-dau"><b>' + esc(p.ten) + '</b><span class="gi-the">' + (p.ng === 'vi' ? 'Tiếng Việt' : 'English') + (p.mien && MIEN[p.mien] ? ' · ' + MIEN[p.mien] : '') + '</span>' + (dang ? '<span class="gi-the dang">' + vb('Đang dùng', 'In use') + '</span>' : '') + '</div>' +
-          '<p class="gi-ghi">' + (cuoi ? vb('Lần đọc gần nhất: máy nghe đúng ' + phanTram(cuoi.dung) + (cuoi.sauSua > cuoi.dung + 0.005 ? ', Bebyo sửa lên ' + phanTram(cuoi.sauSua) : ''), 'Last reading: ' + phanTram(cuoi.dung) + ' heard right' + (cuoi.sauSua > cuoi.dung + 0.005 ? ', ' + phanTram(cuoi.sauSua) + ' after fixes' : '')) + '. ' : '') +
-          vb(nl + ' cách phát âm đã học, ' + p.tk.cau + ' câu đã nghe, tự sửa ' + tuSua + ' lần, bạn sửa tay ' + p.tk.suaTay + ' câu. ' + (p.dau ? 'Đã có dấu giọng.' : 'Chưa có dấu giọng.'),
-            nl + ' patterns learned, ' + p.tk.cau + ' sentences heard, ' + tuSua + ' automatic fixes, ' + p.tk.suaTay + ' manual corrections. ' + (p.dau ? 'Voiceprint saved.' : 'No voiceprint yet.')) + '</p>' +
+          bangTrangThai(p, dang) +
           '<div class="gi-nut">' +
           '<button type="button" data-lam="kiem">' + vb('Đọc bài kiểm tra', 'Check reading') + '</button>' +
           '<button type="button" data-lam="dau">' + (p.dau ? vb('Thử nhận giọng', 'Test recognition') : vb('Tạo dấu giọng', 'Add voiceprint')) + '</button>' +
@@ -875,13 +944,20 @@
   }
   function moHoSoSau() { setTimeout(function () { if (lop && !lop.classList.contains('an')) { var t = $('gi-thu') ? $('gi-thu').innerHTML : ''; moHoSo(); if ($('gi-thu')) $('gi-thu').innerHTML = t; } }, 900); }
 
+  // Dòng trạng thái trên thẻ ở màn hình chính: đang dùng hay chưa, mức quen giọng, lần dùng gần nhất.
+  function ngoaiTT(p) {
+    var dang = KHO.dang[p.ng] === p.id, m = MUC_QUEN[mucQuen(p)];
+    return '<span class="gi-ngoai' + (dang ? ' bat' : '') + '"><i aria-hidden="true"></i>' + (dang
+      ? vb('Đang dùng · ' + m[0], 'In use · ' + m[1])
+      : vb('Chưa bật: mở ra và bấm Dùng giọng này', 'Not in use: open and tap Use this voice')) + '</span>';
+  }
   // Cập nhật thẻ "Giọng của bạn" ở màn hình chính, mục trong Cài đặt và tên trên hai nửa màn hình.
   function capNhatNgoai() {
     var p = hoSo('vi') || KHO.ds[0], k = hoSo('en');
     var o = $('giong-mo');
     if (o) {
       if (!p) o.innerHTML = vb('Đọc một đoạn khoảng 30 giây để Bebyo nhớ tên, giọng và cách bạn phát âm, nghe bạn đúng hơn mỗi lần dùng.', 'Read for about 30 seconds so Bebyo learns your name, voice and pronunciation, and hears you better each time.');
-      else { var cuoi = p.bai[p.bai.length - 1], nl = Object.keys(p.hoc).length; o.innerHTML = vb('Bebyo đã nhớ giọng ' + esc(p.ten) + (cuoi ? ', nghe đúng ' + phanTram(Math.max(cuoi.dung, cuoi.sauSua)) : '') + ', ' + nl + ' cách phát âm đã học.', 'Bebyo knows ' + esc(p.ten) + '\'s voice' + (cuoi ? ', ' + phanTram(Math.max(cuoi.dung, cuoi.sauSua)) + ' heard right' : '') + ', ' + nl + ' patterns learned.'); }
+      else { var cuoi = p.bai[p.bai.length - 1], nl = Object.keys(p.hoc).length; o.innerHTML = vb('Bebyo đã nhớ giọng ' + esc(p.ten) + (cuoi ? ', nghe đúng ' + phanTram(Math.max(cuoi.dung, cuoi.sauSua)) : '') + ', ' + nl + ' cách phát âm đã học.', 'Bebyo knows ' + esc(p.ten) + '\'s voice' + (cuoi ? ', ' + phanTram(Math.max(cuoi.dung, cuoi.sauSua)) + ' heard right' : '') + ', ' + nl + ' patterns learned.') + ngoaiTT(p); }
     }
     var g = $('gt-giong'); if (g) g.textContent = p ? p.ten : 'Chưa lưu';
     var tb = $('ten-ban'); if (tb) tb.textContent = hoSo('vi') ? hoSo('vi').ten : 'Bạn';
